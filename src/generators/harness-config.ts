@@ -6,6 +6,7 @@
 import path from 'node:path';
 import fs from 'fs-extra';
 import { getStackCategory } from '../constants.js';
+import { getAppName } from '../scaffolder/utils.js';
 import type { UserChoices } from '../prompts/types.js';
 import type { HarnessConfig } from '../engines/adapters/types.js';
 
@@ -105,23 +106,6 @@ function getFileNaming(stack: string, userNaming?: string): string {
   return forced[category] ?? userNaming ?? 'camelCase';
 }
 
-/** 스택 → 앱 디렉토리명 매핑 */
-function toAppDir(stack: string): string {
-  const map: Record<string, string> = {
-    'nextjs-app': 'web', 'nextjs-pages': 'web', 'react-vite': 'web',
-    'vue-vite': 'web', 'nuxt': 'web', 'sveltekit': 'web', 'angular': 'web',
-    'remix': 'web',
-    'go-gin': 'api', 'go-fiber': 'api', 'go-echo': 'api',
-    'java-spring': 'api', 'kotlin-ktor': 'api', 'dotnet': 'api',
-    'python-fastapi': 'api', 'python-django': 'api', 'python-flask': 'api',
-    'node-express': 'api', 'node-nestjs': 'api',
-    'rust-axum': 'api', 'rust-actix': 'api',
-    'solidity-hardhat': 'contracts', 'solidity-foundry': 'contracts',
-    'solana-anchor': 'contracts', 'move-sui': 'contracts',
-  };
-  return map[stack] ?? stack;
-}
-
 /** linter → formatter 매핑 */
 function toFormatter(linter?: string): string {
   if (linter === 'biome') return 'biome';
@@ -142,14 +126,14 @@ export async function generateHarnessConfig(projectDir: string, choices: UserCho
     project: {
       name: choices.projectName,
       framework: isMulti
-        ? Object.fromEntries(stacks.map((s) => [toAppDir(s.stack), toFramework(s.stack)]))
+        ? Object.fromEntries(stacks.map((s) => [getAppName(s.stack), toFramework(s.stack)]))
         : toFramework(choices.stack),
       packageManager: choices.packageManager ?? 'npm',
       language: choices.language ?? 'typescript',
     },
     architecture: isMulti
       ? {
-        style: Object.fromEntries(stacks.map((s) => [toAppDir(s.stack), toArchStyle(s.architecture)])),
+        style: Object.fromEntries(stacks.map((s) => [getAppName(s.stack), toArchStyle(s.architecture)])),
         enforceIndexGen: true,
         forbiddenImports: Object.assign({}, ...stacks.map((s) => getForbiddenImports(s.architecture))),
       }
@@ -165,7 +149,7 @@ export async function generateHarnessConfig(projectDir: string, choices: UserCho
     },
     testing: {
       runner: isMulti
-        ? Object.fromEntries(stacks.map((s) => [toAppDir(s.stack), getDefaultTestRunner(s)]))
+        ? Object.fromEntries(stacks.map((s) => [getAppName(s.stack), getDefaultTestRunner(s)]))
         : getDefaultTestRunner(choices),
       minCoverage: {
         statements: 80,
@@ -186,7 +170,7 @@ export async function generateHarnessConfig(projectDir: string, choices: UserCho
       fileNaming: isMulti
         ? Object.fromEntries(stacks.map((s) => {
             const naming = getFileNaming(s.stack, choices.namingConvention);
-            return [toAppDir(s.stack), naming];
+            return [getAppName(s.stack), naming];
           }))
         : {
             convention: getFileNaming(choices.stack, choices.namingConvention),

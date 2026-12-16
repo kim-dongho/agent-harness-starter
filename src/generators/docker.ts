@@ -9,6 +9,7 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import type { UserChoices, StackConfig } from '../prompts/types.js';
 import { getStackCategory } from '../constants.js';
+import { getAppName } from '../scaffolder/utils.js';
 
 /**
  * Docker 설정 파일을 생성한다.
@@ -27,7 +28,7 @@ async function setupMonorepoDocker(projectDir: string, choices: UserChoices): Pr
   if (!choices.stacks) return;
 
   for (const stackConfig of choices.stacks) {
-    const appName = getAppNameForDocker(stackConfig.stack);
+    const appName = getAppName(stackConfig.stack);
     const appDir = path.join(projectDir, 'apps', appName);
     if (await fs.pathExists(appDir)) {
       await writeDockerfile(appDir, stackConfig);
@@ -459,7 +460,7 @@ async function writeDockerCompose(projectDir: string, stacks: StackConfig[]): Pr
 
   for (const config of stacks) {
     const category = getStackCategory(config.stack);
-    const appName = getAppNameForDocker(config.stack);
+    const appName = getAppName(config.stack);
     const buildCtx = isMulti ? `./apps/${appName}` : '.';
 
     const containerPort = category === 'frontend' && nginxFrontendStacks.has(config.stack)
@@ -565,20 +566,6 @@ graphify-out
 `;
 
 // ─── Helpers ───
-
-function getAppNameForDocker(stack: string): string {
-  const map: Record<string, string> = {
-    'nextjs-app': 'web', 'nextjs-pages': 'web', 'react-vite': 'web',
-    'vue-vite': 'web', 'nuxt': 'web', 'sveltekit': 'web', 'angular': 'web',
-    'astro': 'web', 'remix': 'web', 'solid-start': 'web', 'qwik': 'web',
-    'go-gin': 'api', 'go-echo': 'api', 'go-fiber': 'api',
-    'java-spring': 'api', 'kotlin-ktor': 'api', 'dotnet': 'api',
-    'python-fastapi': 'api', 'python-django': 'api', 'python-flask': 'api',
-    'node-express': 'api', 'node-nestjs': 'api', 'node-hono': 'api', 'node-fastify': 'api',
-    'rust-axum': 'api', 'rust-actix': 'api',
-  };
-  return map[stack] ?? stack;
-}
 
 function objToYaml(obj: Record<string, unknown>, indent: number): string {
   let result = '';

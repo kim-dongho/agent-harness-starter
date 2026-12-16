@@ -54,9 +54,14 @@ program
   .description('하네스 메트릭을 집계하여 출력한다')
   .argument('[project-dir]', '프로젝트 디렉토리 (기본: 현재 디렉토리)')
   .option('-d, --days <days>', '집계 기간 (일)', '7')
-  .action(async (projectDir?: string, opts?: { days?: string }) => {
+  .option('--json', 'JSON 형식으로 출력')
+  .action(async (projectDir?: string, opts?: { days?: string; json?: boolean }) => {
     const days = Number(opts?.days ?? 7);
-    await showMetrics(projectDir, isNaN(days) || days <= 0 ? 7 : days);
+    if (!Number.isInteger(days) || days <= 0) {
+      console.error(`잘못된 --days 값입니다: "${opts?.days}". 양의 정수를 입력하세요.`);
+      process.exit(1);
+    }
+    await showMetrics(projectDir, days, { json: Boolean(opts?.json) });
     process.exit(0);
   });
 

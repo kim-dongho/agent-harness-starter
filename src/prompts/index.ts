@@ -5,7 +5,8 @@
  * 사용자의 전체 선택 결과(UserChoices)를 수집한다.
  */
 import * as p from '@clack/prompts';
-import { getStackCategory, STACKS, type StackValue } from '../constants.js';
+import { getStackCategory } from '../constants.js';
+import { getStackLabel } from '../scaffolder/utils.js';
 import { promptCommon } from './common.js';
 import { promptFrontend } from './frontend.js';
 import { promptNodeBackend, promptGo, promptPython, promptJava, promptRust, promptKotlin, promptDotnet } from './backend.js';
@@ -95,14 +96,4 @@ async function promptStackOptions(choices: UserChoices): Promise<UserChoices | n
     default:
       return choices;
   }
-}
-
-function getStackLabel(stack: StackValue): string {
-  const all = [
-    ...STACKS.frontend.items,
-    ...STACKS.backend.items,
-    ...STACKS.blockchain.items,
-    // ...STACKS.mobile.items,
-  ];
-  return all.find((s) => s.value === stack)?.label ?? stack;
 }
