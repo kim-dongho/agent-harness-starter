@@ -12,7 +12,7 @@ description: 프로젝트 커밋 컨벤션에 맞춰 변경사항을 논리적 �
 - `git diff` + `git diff --cached` — 실제 변경 내용 파악
 - `git log --oneline -20` — 최근 커밋 스타일 참고
 
-## 2. 커밋 메시지 컨벤션 (`.claude/CLAUDE.md` 참조)
+## 2. 커밋 메시지 컨벤션
 
 **Format:** `<type>(<scope>): <한국어 설명>`
 
@@ -55,7 +55,7 @@ docs: README 업데이트
 
   ```bash
   git commit -m "$(cat <<'EOF'
-  feat(web): 설명
+  feat(cli): 설명
 
   (선택) 본문 — 한 두 줄 부연
   EOF
@@ -66,6 +66,5 @@ docs: README 업데이트
 
 ## 6. 주의사항
 
-- `git add`는 사용자가 직접 실행 — 이 커맨드에서 `git add`를 실행하지 않음
 - `.env` 파일 등 민감한 파일이 staged에 포함된 경우 경고 후 중단
-- `index.ts` (자동 생성 파일)는 변경사항이 있을 때만 포함
+- 커밋 전 `git diff --staged --stat`으로 의도하지 않은 파일이 섞이지 않았는지 확인
