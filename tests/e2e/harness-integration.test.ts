@@ -326,13 +326,15 @@ describe('9. 멀티 에이전트 hooks', () => {
     expect(settings.hooks.BeforeTool).toBeDefined();
   });
 
-  it('Copilot hooks 생성', async () => {
-    await setupHarnessHooks(PROJECT, 'copilot');
-    expect(await fs.pathExists(path.join(PROJECT, '.github/hooks/scope-guard.sh'))).toBe(true);
-    expect(await fs.pathExists(path.join(PROJECT, '.github/hooks/harness.json'))).toBe(true);
-    const settings = fs.readJsonSync(path.join(PROJECT, '.github/hooks/harness.json'));
-    expect(settings.version).toBe(1);
-    expect(settings.hooks.preToolUse).toBeDefined();
+  it('Codex hooks 생성', async () => {
+    await setupHarnessHooks(PROJECT, 'codex');
+    expect(await fs.pathExists(path.join(PROJECT, '.codex/hooks/scope-guard.sh'))).toBe(true);
+    expect(await fs.pathExists(path.join(PROJECT, '.codex/hooks.json'))).toBe(true);
+    const settings = fs.readJsonSync(path.join(PROJECT, '.codex/hooks.json'));
+    expect(settings.hooks.PreToolUse).toBeDefined();
+    expect(settings.hooks.PostToolUse).toBeDefined();
+    expect(settings.hooks.SessionStart).toBeDefined();
+    expect(settings.hooks.Stop).toBeDefined();
   });
 
   it('Gemini hooks가 동일한 harness.config.json 참조', () => {

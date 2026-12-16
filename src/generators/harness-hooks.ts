@@ -4,7 +4,7 @@
  * scope-guard, scaffold-guard, post-write, session-init 훅 스크립트를
  * 프로젝트에 복사하고 에이전트별 설정 파일에 등록한다.
  *
- * 지원 에이전트: Claude Code, Gemini CLI, Codex CLI, Cursor, Windsurf, Cline, Copilot, Aider
+ * 지원 에이전트: Claude Code, Gemini CLI, Codex CLI
  */
 import path from 'node:path';
 import fs from 'fs-extra';
@@ -15,11 +15,6 @@ const HOOKS_DIR_MAP: Record<string, string> = {
   claude: '.claude/hooks',
   gemini: '.gemini/hooks',
   codex: '.codex/hooks',
-  cursor: '.cursor/hooks',
-  windsurf: '.windsurf/hooks',
-  cline: '.clinerules/hooks',
-  copilot: '.github/hooks',
-  aider: '.aider/hooks',
 };
 
 /**
@@ -145,73 +140,11 @@ function generateCodexSettings(_projectDir: string) {
   };
 }
 
-function generateCursorSettings(_projectDir: string) {
-  const h = (f: string) => hookCmd('cursor', f);
-  return {
-    PreToolUse: [
-      { matcher: 'Write|Edit', hooks: [{ type: 'command', command: h('scope-guard.sh') }] },
-      { matcher: 'Write', hooks: [{ type: 'command', command: h('scaffold-guard.sh') }] },
-    ],
-    PostToolUse: [
-      { matcher: 'Write|Edit', hooks: [{ type: 'command', command: h('post-write.sh') }] },
-    ],
-  };
-}
-
-function generateWindsurfSettings(_projectDir: string) {
-  const h = (f: string) => hookCmd('windsurf', f);
-  return {
-    PreToolUse: [
-      { matcher: 'Write|Edit', hooks: [{ type: 'command', command: h('scope-guard.sh') }] },
-      { matcher: 'Write', hooks: [{ type: 'command', command: h('scaffold-guard.sh') }] },
-    ],
-    PostToolUse: [
-      { matcher: 'Write|Edit', hooks: [{ type: 'command', command: h('post-write.sh') }] },
-    ],
-  };
-}
-
-function generateClineSettings(_projectDir: string) {
-  const h = (f: string) => hookCmd('cline', f);
-  return {
-    PreToolUse: [
-      { matcher: 'Write|Edit', hooks: [{ type: 'command', command: h('scope-guard.sh') }] },
-      { matcher: 'Write', hooks: [{ type: 'command', command: h('scaffold-guard.sh') }] },
-    ],
-    PostToolUse: [
-      { matcher: 'Write|Edit', hooks: [{ type: 'command', command: h('post-write.sh') }] },
-    ],
-  };
-}
-
-function generateCopilotSettings(_projectDir: string) {
-  const h = (f: string) => hookCmd('copilot', f);
-  return {
-    version: 1,
-    hooks: {
-      preToolUse: [
-        { type: 'command', bash: h('scope-guard.sh'), timeoutSec: 30 },
-        { type: 'command', bash: h('scaffold-guard.sh'), timeoutSec: 30 },
-      ],
-      postToolUse: [
-        { type: 'command', bash: h('post-write.sh'), timeoutSec: 30 },
-      ],
-      sessionStart: [
-        { type: 'command', bash: h('session-init.sh'), timeoutSec: 30 },
-      ],
-    },
-  };
-}
-
 /** 에이전트별 settings 파일 경로 */
 const SETTINGS_PATH_MAP: Record<string, string> = {
   claude: '.claude/settings.json',
   gemini: '.gemini/settings.json',
   codex: '.codex/hooks.json',
-  cursor: '.cursor/hooks.json',
-  windsurf: '.windsurf/hooks.json',
-  cline: '.clinerules/hooks.json',
-  copilot: '.github/hooks/harness.json',
 };
 
 /**
@@ -224,9 +157,6 @@ const SETTINGS_PATH_MAP: Record<string, string> = {
  * @param agent - 선택된 에이전트
  */
 export async function setupHarnessHooks(projectDir: string, agent: string): Promise<number> {
-  // Aider는 lint-cmd만 지원 — hook 스크립트 불필요
-  if (agent === 'aider') return 0;
-
   const count = await copyHookScripts(projectDir, agent);
   if (count === 0) return 0;
 
@@ -251,19 +181,6 @@ export async function setupHarnessHooks(projectDir: string, agent: string): Prom
       break;
     case 'codex':
       settings.hooks = generateCodexSettings(projectDir);
-      break;
-    case 'cursor':
-      settings.hooks = generateCursorSettings(projectDir);
-      break;
-    case 'windsurf':
-      settings.hooks = generateWindsurfSettings(projectDir);
-      break;
-    case 'cline':
-      settings.hooks = generateClineSettings(projectDir);
-      break;
-    case 'copilot':
-      // Copilot은 독자적 포맷 — 전체 덮어쓰기
-      settings = generateCopilotSettings(projectDir);
       break;
   }
 

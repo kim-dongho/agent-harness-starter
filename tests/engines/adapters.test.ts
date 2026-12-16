@@ -144,17 +144,12 @@ describe('shared builders', () => {
 // ─── 어댑터 레지스트리 테스트 ───
 
 describe('adapter registry', () => {
-  it('8개 에이전트를 모두 지원한다', () => {
+  it('3개 에이전트를 모두 지원한다', () => {
     const types = getAllAdapterTypes();
     expect(types).toContain('claude');
-    expect(types).toContain('cursor');
-    expect(types).toContain('windsurf');
-    expect(types).toContain('cline');
-    expect(types).toContain('copilot');
-    expect(types).toContain('aider');
     expect(types).toContain('gemini');
     expect(types).toContain('codex');
-    expect(types).toHaveLength(8);
+    expect(types).toHaveLength(3);
   });
 
   it('getAdapter — 각 타입에 대해 어댑터를 반환한다', () => {
@@ -204,104 +199,6 @@ describe('Claude adapter', () => {
     expect(claudeMd!.content).toContain('test-project');
     expect(claudeMd!.content).toContain('Verify');
     expect(claudeMd!.content).toContain('빌드');
-  });
-});
-
-describe('Cursor adapter', () => {
-  it('.cursor/rules + reviewer 에이전트 + 스택별 분리를 생성한다', async () => {
-    const adapter = getAdapter('cursor');
-    const output = await adapter.generate('/tmp', mockConfig, '', mockStackRulesByDir);
-
-    const paths = output.files.map(f => f.path);
-    expect(paths).toContain('.cursor/rules/harness.mdc');
-    expect(paths).toContain('.cursor/agents/reviewer.md');
-    expect(paths).toContain('.cursor/rules/stack-react.mdc');
-    expect(paths).toContain('.cursor/rules/stack-general-ts.mdc');
-  });
-
-  it('mdc frontmatter(alwaysApply)가 포함된다', async () => {
-    const adapter = getAdapter('cursor');
-    const output = await adapter.generate('/tmp', mockConfig, '');
-    const mdc = output.files[0];
-
-    expect(mdc.content).toContain('alwaysApply: true');
-  });
-});
-
-describe('Windsurf adapter', () => {
-  it('.windsurf/rules/harness.md + 스택별 분리 파일을 생성한다', async () => {
-    const adapter = getAdapter('windsurf');
-    const output = await adapter.generate('/tmp', mockConfig, '', mockStackRulesByDir);
-
-    const paths = output.files.map(f => f.path);
-    expect(paths).toContain('.windsurf/rules/harness.md');
-    expect(paths).toContain('.windsurf/rules/stack/react.md');
-    expect(output.files[0].content).toContain('trigger: always');
-  });
-});
-
-describe('Cline adapter', () => {
-  it('.clinerules/harness.md + 스택별 분리 파일을 생성한다', async () => {
-    const adapter = getAdapter('cline');
-    const output = await adapter.generate('/tmp', mockConfig, '', mockStackRulesByDir);
-
-    const paths = output.files.map(f => f.path);
-    expect(paths).toContain('.clinerules/harness.md');
-    expect(paths).toContain('.clinerules/stack-react.md');
-    expect(output.files[0].content).toContain('globs:');
-  });
-
-  it('hooks 미지원으로 skipped에 안내가 있다', async () => {
-    const adapter = getAdapter('cline');
-    const output = await adapter.generate('/tmp', mockConfig, '');
-
-    expect(adapter.supportsHooks).toBe(false);
-    expect(output.skipped.length).toBeGreaterThan(0);
-    expect(output.skipped[0]).toContain('hooks');
-  });
-});
-
-describe('Copilot adapter', () => {
-  it('.github/copilot-instructions.md + reviewer 에이전트 + 스택별 분리를 생성한다', async () => {
-    const adapter = getAdapter('copilot');
-    const output = await adapter.generate('/tmp', mockConfig, '', mockStackRulesByDir);
-
-    const paths = output.files.map(f => f.path);
-    expect(paths).toContain('.github/copilot-instructions.md');
-    expect(paths).toContain('.github/agents/reviewer.md');
-    expect(paths).toContain('.github/instructions/stack-react.md');
-  });
-});
-
-describe('Aider adapter', () => {
-  it('CONVENTIONS.md + 스택별 분리 + .aider.conf.yml을 생성한다', async () => {
-    const adapter = getAdapter('aider');
-    const output = await adapter.generate('/tmp', mockConfig, '', mockStackRulesByDir);
-
-    const paths = output.files.map(f => f.path);
-    expect(paths).toContain('CONVENTIONS.md');
-    expect(paths).toContain('rules/react.md');
-    expect(paths).toContain('rules/general-ts.md');
-    expect(paths).toContain('.aider.conf.yml');
-  });
-
-  it('.aider.conf.yml의 read에 스택 파일이 포함된다', async () => {
-    const adapter = getAdapter('aider');
-    const output = await adapter.generate('/tmp', mockConfig, '', mockStackRulesByDir);
-    const conf = output.files.find(f => f.path === '.aider.conf.yml');
-
-    expect(conf!.content).toContain('auto-lint: true');
-    expect(conf!.content).toContain('auto-test: true');
-    expect(conf!.content).toContain('biome');
-    expect(conf!.content).toContain('vitest');
-    expect(conf!.content).toContain('rules/react.md');
-    expect(conf!.content).toContain('rules/general-ts.md');
-  });
-
-  it('skills 미지원이다', () => {
-    const adapter = getAdapter('aider');
-    expect(adapter.supportsSkills).toBe(false);
-    expect(adapter.supportsHooks).toBe(false);
   });
 });
 
@@ -380,26 +277,12 @@ describe('config 변경 반영', () => {
       },
     };
 
-    const adapter = getAdapter('cursor');
+    const adapter = getAdapter('codex');
     const output = await adapter.generate('/tmp', cleanConfig, '');
     const content = output.files[0].content;
 
     expect(content).toContain('clean');
     expect(content).toContain('domain');
     expect(content).toContain('infrastructure');
-  });
-
-  it('aider의 linter가 eslint면 lint-cmd도 eslint로 된다', async () => {
-    const eslintConfig = {
-      ...mockConfig,
-      development: { ...mockConfig.development, linter: 'eslint' },
-    };
-
-    const adapter = getAdapter('aider');
-    const output = await adapter.generate('/tmp', eslintConfig, '');
-    const conf = output.files.find(f => f.path === '.aider.conf.yml');
-
-    expect(conf!.content).toContain('eslint');
-    expect(conf!.content).not.toContain('biome');
   });
 });

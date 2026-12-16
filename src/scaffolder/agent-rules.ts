@@ -2,7 +2,7 @@
  * Step 2 — AI 에이전트 룰 세팅 (Adapter 패턴)
  *
  * harness.config.json → 어댑터가 에이전트별 포맷으로 변환한다.
- * 단일 config에서 7개 에이전트 설정을 동적 생성한다.
+ * 단일 config에서 에이전트 설정(Claude Code, Gemini CLI, Codex CLI)을 동적 생성한다.
  */
 import path from 'node:path';
 import fs from 'fs-extra';
@@ -54,7 +54,7 @@ export async function setupAgentRules(projectDir: string, choices: UserChoices):
     fileCount++;
   }
 
-  // 4. skills 복사 (Aider 제외 — SKILL.md 미지원)
+  // 4. skills 복사 (SKILL.md 오픈 스탠다드)
   if (adapter.supportsSkills) {
     fileCount += await copySkills(projectDir, stacksToProcess, choices.agent);
   }
@@ -125,10 +125,6 @@ async function countFiles(dir: string): Promise<number> {
 export function getSkillsTargetDir(projectDir: string, agent: AgentValue | string): string {
   const map: Record<string, string> = {
     claude: '.claude/skills',
-    cursor: '.cursor/skills',
-    windsurf: '.windsurf/skills',
-    cline: '.cline/skills',
-    copilot: '.github/skills',
     gemini: '.gemini/skills',
     codex: '.codex/skills',
   };
@@ -158,8 +154,8 @@ export async function replaceSkillPlaceholders(projectDir: string, choices: User
 
   // skills + rules 디렉토리 내 모든 md 파일 치환
   const skillDirs = [
-    '.claude/skills', '.cursor/skills', '.windsurf/skills', '.cline/skills', '.github/skills', '.gemini/skills', '.codex/skills', '.agents/skills',
-    '.claude/rules', '.cursor/rules', '.windsurf/rules', '.cline/rules', '.github/rules', '.gemini/rules', '.codex/rules',
+    '.claude/skills', '.gemini/skills', '.codex/skills', '.agents/skills',
+    '.claude/rules', '.gemini/rules', '.codex/rules',
   ];
   for (const dir of skillDirs) {
     const fullDir = path.join(projectDir, dir);
@@ -168,8 +164,8 @@ export async function replaceSkillPlaceholders(projectDir: string, choices: User
     }
   }
 
-  // 루트 파일 (CONVENTIONS.md, GEMINI.md, AGENTS.md 등) 치환
-  for (const file of ['CONVENTIONS.md', 'GEMINI.md', 'AGENTS.md']) {
+  // 루트 파일 (GEMINI.md, AGENTS.md 등) 치환
+  for (const file of ['GEMINI.md', 'AGENTS.md']) {
     const filePath = path.join(projectDir, file);
     if (await fs.pathExists(filePath)) {
       await replaceInFile(filePath, replacements);

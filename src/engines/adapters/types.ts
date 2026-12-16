@@ -10,7 +10,7 @@
  *
  * 각 타입에 대응하는 어댑터가 `agents/` 폴더에 구현되어 있다.
  */
-export type AgentType = 'claude' | 'cursor' | 'windsurf' | 'cline' | 'copilot' | 'aider' | 'gemini' | 'codex';
+export type AgentType = 'claude' | 'gemini' | 'codex';
 
 /**
  * 어댑터가 생성한 개별 파일

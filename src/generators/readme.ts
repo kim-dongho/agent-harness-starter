@@ -224,8 +224,9 @@ export async function generateReadme(projectDir: string, choices: UserChoices): 
 
 function getAgentLabel(agent: string): string {
   const map: Record<string, string> = {
-    claude: 'Claude Code', gemini: 'Gemini CLI', codex: 'OpenAI Codex CLI',
-    cursor: 'Cursor', windsurf: 'Windsurf', cline: 'Cline', copilot: 'GitHub Copilot', aider: 'Aider',
+    claude: 'Claude Code',
+    gemini: 'Gemini CLI',
+    codex: 'OpenAI Codex CLI',
   };
   return map[agent] ?? agent;
 }

@@ -95,65 +95,6 @@ describe('setupHarnessHooks — Codex CLI', () => {
   });
 });
 
-describe('setupHarnessHooks — Cursor', () => {
-  it('hooks 복사 + hooks.json 생성', async () => {
-    const dir = await makeProject('cursor-test');
-    const count = await setupHarnessHooks(dir, 'cursor');
-    expect(count).toBeGreaterThan(0);
-    expect(await fs.pathExists(path.join(dir, '.cursor/hooks/scope-guard.sh'))).toBe(true);
-    expect(await fs.pathExists(path.join(dir, '.cursor/hooks.json'))).toBe(true);
-    const settings = await fs.readJson(path.join(dir, '.cursor/hooks.json'));
-    expect(settings.hooks.PreToolUse).toBeDefined();
-    expect(settings.hooks.PostToolUse).toBeDefined();
-  });
-});
-
-describe('setupHarnessHooks — Windsurf', () => {
-  it('hooks 복사 + hooks.json 생성', async () => {
-    const dir = await makeProject('windsurf-test');
-    const count = await setupHarnessHooks(dir, 'windsurf');
-    expect(count).toBeGreaterThan(0);
-    expect(await fs.pathExists(path.join(dir, '.windsurf/hooks/scope-guard.sh'))).toBe(true);
-    expect(await fs.pathExists(path.join(dir, '.windsurf/hooks.json'))).toBe(true);
-  });
-});
-
-describe('setupHarnessHooks — Cline', () => {
-  it('hooks 복사 + hooks.json 생성', async () => {
-    const dir = await makeProject('cline-test');
-    const count = await setupHarnessHooks(dir, 'cline');
-    expect(count).toBeGreaterThan(0);
-    expect(await fs.pathExists(path.join(dir, '.clinerules/hooks/scope-guard.sh'))).toBe(true);
-    expect(await fs.pathExists(path.join(dir, '.clinerules/hooks.json'))).toBe(true);
-    const settings = await fs.readJson(path.join(dir, '.clinerules/hooks.json'));
-    expect(settings.hooks.PreToolUse).toBeDefined();
-  });
-});
-
-describe('setupHarnessHooks — GitHub Copilot', () => {
-  it('hooks 복사 + harness.json 생성', async () => {
-    const dir = await makeProject('copilot-test');
-    const count = await setupHarnessHooks(dir, 'copilot');
-    expect(count).toBeGreaterThan(0);
-    expect(await fs.pathExists(path.join(dir, '.github/hooks/scope-guard.sh'))).toBe(true);
-    expect(await fs.pathExists(path.join(dir, '.github/hooks/harness.json'))).toBe(true);
-    const settings = await fs.readJson(path.join(dir, '.github/hooks/harness.json'));
-    expect(settings.version).toBe(1);
-    expect(settings.hooks.preToolUse).toBeDefined();
-    expect(settings.hooks.postToolUse).toBeDefined();
-    expect(settings.hooks.sessionStart).toBeDefined();
-  });
-});
-
-describe('setupHarnessHooks — Aider', () => {
-  it('hooks 생성하지 않음 (lint-cmd만 지원)', async () => {
-    const dir = await makeProject('aider-test');
-    const count = await setupHarnessHooks(dir, 'aider');
-    expect(count).toBe(0);
-    expect(await fs.pathExists(path.join(dir, '.aider/hooks'))).toBe(false);
-  });
-});
-
 describe('setupHarnessHooks — 공통', () => {
   it('hook 파일이 실행 권한(755)을 가짐', async () => {
     const dir = await makeProject('perm-test');

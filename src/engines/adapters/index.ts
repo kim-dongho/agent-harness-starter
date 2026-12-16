@@ -5,21 +5,11 @@
  */
 import type { AgentType, AgentAdapter } from './types.js';
 import { claudeAdapter } from './agents/claude.js';
-import { cursorAdapter } from './agents/cursor.js';
-import { windsurfAdapter } from './agents/windsurf.js';
-import { clineAdapter } from './agents/cline.js';
-import { copilotAdapter } from './agents/copilot.js';
-import { aiderAdapter } from './agents/aider.js';
 import { geminiAdapter } from './agents/gemini.js';
 import { codexAdapter } from './agents/codex.js';
 
 const registry: Record<AgentType, AgentAdapter> = {
   claude: claudeAdapter,
-  cursor: cursorAdapter,
-  windsurf: windsurfAdapter,
-  cline: clineAdapter,
-  copilot: copilotAdapter,
-  aider: aiderAdapter,
   gemini: geminiAdapter,
   codex: codexAdapter,
 };

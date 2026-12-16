@@ -152,5 +152,5 @@ async function mergeGraphifyIntoAgentConfig(projectDir: string, agent: AgentValu
       await fs.remove(rootClaude);
     }
   }
-  // cursor, gemini 등은 각자 디렉토리에 직접 쓰므로 별도 처리 불필요
+  // gemini, codex 등은 각자 디렉토리에 직접 쓰므로 별도 처리 불필요
 }
