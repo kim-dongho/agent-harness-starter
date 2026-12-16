@@ -15,11 +15,13 @@ const TMP = path.join(os.tmpdir(), 'harness-integration');
 const HOOKS_DIR = path.resolve('templates/hooks');
 
 /** hook 실행 헬퍼 — cwd를 프로젝트 디렉토리로 설정 (tsc 등이 올바른 tsconfig를 찾도록) */
-function runHook(hookName: string, projectDir: string, input: string): { stdout: string; exitCode: number } {
+function runHook(hookName: string, projectDir: string, input: string, envOverrides?: Record<string, string>): { stdout: string; exitCode: number } {
   const hookPath = path.join(HOOKS_DIR, hookName);
   try {
-    const stdout = execSync(`echo '${input}' | CLAUDE_PROJECT_DIR=${projectDir} bash ${hookPath}`, {
+    const stdout = execSync(`bash "${hookPath}"`, {
       encoding: 'utf-8',
+      input,
+      env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir, ...envOverrides },
       timeout: 30000,
       cwd: projectDir,
     });
@@ -214,12 +216,13 @@ describe('5. AutoHarness 자동 규칙 추가', () => {
     expect(ids).toContain('strict-return-type');
   });
 
-  it('systemMessage에 AutoHarness 알림 포함', () => {
+  it('systemMessage에 에러 알림 포함 및 중복 규칙 추가 방지', () => {
     // 4번째 에러 파일로 확인 (이미 3회 초과)
     fs.writeFileSync(path.join(PROJECT, 'src/fail-4.ts'), 'export function f4(): string { return 4; }\n');
     const input = JSON.stringify({ tool_input: { file_path: `${PROJECT}/src/fail-4.ts` } });
     const { stdout } = runHook('post-write.sh', PROJECT, input);
     const json = JSON.parse(stdout);
+    expect(json.systemMessage).toContain('TS2322');
     // strict-return-type은 이미 추가됐으니 중복 추가 안 됨
     const config = fs.readJsonSync(path.join(PROJECT, 'harness.config.json'));
     const strictCount = config.rules.codingStandards.filter((r: any) => r.id === 'strict-return-type').length;
@@ -333,10 +336,13 @@ describe('9. 멀티 에이전트 hooks', () => {
   });
 
   it('Gemini hooks가 동일한 harness.config.json 참조', () => {
-    // Gemini hook 실행 — 같은 config 읽음
-    const input = JSON.stringify({ tool_name: 'Write', tool_input: { file_path: `${PROJECT}/src/app.ts`, content: '' } });
-    const { exitCode } = runHook('scope-guard.sh', PROJECT, input);
-    expect(exitCode).toBe(0);
+    // 실제 .gemini/hooks/scope-guard.sh를 GEMINI_PROJECT_DIR로 실행
+    const geminiHook = path.join(PROJECT, '.gemini/hooks/scope-guard.sh');
+    const input = JSON.stringify({ tool_name: 'write_file', tool_input: { file_path: `${PROJECT}/src/app.ts`, content: '' } });
+    const env = { ...process.env, GEMINI_PROJECT_DIR: PROJECT };
+    delete env.CLAUDE_PROJECT_DIR;
+    const out = execSync(`bash "${geminiHook}"`, { encoding: 'utf-8', input, env, cwd: PROJECT });
+    expect(out).toBeDefined();
   });
 });
 

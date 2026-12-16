@@ -69,7 +69,6 @@ describe('detectProject — Frontend', () => {
     });
     const result = await detectProject(dir);
     expect(result.stacks).toContain('nuxt');
-    expect(result.stacks).toContain('nuxt');
   });
 
   it('SvelteKit', async () => {
@@ -86,7 +85,6 @@ describe('detectProject — Frontend', () => {
     });
     const result = await detectProject(dir);
     expect(result.stacks).toContain('angular');
-    expect(result.stacks).toContain('angular');
   });
 
   it('Remix', async () => {
@@ -94,7 +92,6 @@ describe('detectProject — Frontend', () => {
       'package.json': { dependencies: { '@remix-run/react': '2.0.0', react: '18.0.0' } },
     });
     const result = await detectProject(dir);
-    expect(result.stacks).toContain('remix');
     expect(result.stacks).toContain('remix');
   });
 });

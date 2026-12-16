@@ -60,9 +60,6 @@ beforeAll(async () => {
   }, { silent: true });
 
   process.chdir(orig);
-
-  // hook 스크립트가 minimatch를 사용하므로 설치
-  execSync('npm install minimatch', { cwd: PROJECT_DIR, stdio: 'pipe' });
 }, 60000);
 
 afterAll(async () => {
@@ -80,7 +77,7 @@ describe('hook 파일 생성', () => {
     expect(fs.existsSync(path.join(PROJECT_DIR, '.claude', 'settings.json'))).toBe(true);
   });
 
-  it('hook 스크립트 4개가 생성된다', () => {
+  it('hook 스크립트 5개 이상이 생성된다', () => {
     const hooks = ['scope-guard.sh', 'scaffold-guard.sh', 'post-write.sh', 'session-init.sh', 'stop-review.sh'];
     for (const hook of hooks) {
       expect(fs.existsSync(path.join(PROJECT_DIR, '.claude', 'hooks', hook))).toBe(true);

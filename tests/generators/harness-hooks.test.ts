@@ -49,7 +49,7 @@ describe('setupHarnessHooks — Gemini CLI', () => {
     expect(settings.hooks.SessionStart).toBeDefined();
   });
 
-  it('BeforeTool matcher가 write_file|edit_file', async () => {
+  it('BeforeTool matcher가 write_file|replace', async () => {
     const dir = await makeProject('gemini-matcher');
     await setupHarnessHooks(dir, 'gemini');
     const settings = await fs.readJson(path.join(dir, '.gemini/settings.json'));

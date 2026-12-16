@@ -144,7 +144,7 @@ describe('shared builders', () => {
 // ─── 어댑터 레지스트리 테스트 ───
 
 describe('adapter registry', () => {
-  it('7개 에이전트를 모두 지원한다', () => {
+  it('8개 에이전트를 모두 지원한다', () => {
     const types = getAllAdapterTypes();
     expect(types).toContain('claude');
     expect(types).toContain('cursor');
