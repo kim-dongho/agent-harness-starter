@@ -14,6 +14,7 @@
 # exit 0: 항상 (피드백만 제공)
 # ──────────────────────────────────────────────────────────────
 set -euo pipefail
+command -v jq &>/dev/null || exit 0
 # 에이전트 환경변수 통합 — Claude/Gemini/Codex/Cursor 호환
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-${GEMINI_PROJECT_DIR:-${CODEX_PROJECT_DIR:-${CURSOR_PROJECT_DIR:-$PWD}}}}"
 
@@ -110,10 +111,8 @@ _check_standard() {
       cnt=${cnt:-0}
       if [ "$cnt" -ge 5 ] 2>/dev/null; then echo "  - ⚠️ [$id] $desc (${cnt}줄)"; fi ;;
     no-todo-without-issue)
-      if printf '%s' "$content" | grep -qE '(TODO|FIXME|HACK|XXX)' 2>/dev/null; then
-        if ! printf '%s' "$content" | grep -qE '(TODO|FIXME|HACK|XXX)[[:space:]]*\(#[0-9]+\)' 2>/dev/null; then
-          echo "  - ⚠️ [$id] $desc"
-        fi
+      if printf '%s\n' "$content" | grep -E '(TODO|FIXME|HACK|XXX)' 2>/dev/null | grep -qvE '(TODO|FIXME|HACK|XXX)[[:space:]]*\(#[0-9]+\)' 2>/dev/null; then
+        echo "  - ⚠️ [$id] $desc"
       fi ;;
     strict-return-type|no-implicit-any|strict-arg-type|strict-property-access|strict-null-check|no-unused-vars) ;; # tsc가 검증
     no-tx-origin|fixed-pragma) ;; # 블록체인 보안은 위에서 검증
@@ -165,8 +164,8 @@ while IFS= read -r RAW_PATH; do
     *)      LINT_RESULT="" ;;
   esac
 
-  if [ -n "$LINT_RESULT" ] && echo "$LINT_RESULT" | grep -qiE "error|✖|×"; then
-    LINT_ERRORS=$(echo "$LINT_RESULT" | grep -iE "error|✖|×" | head -5)
+  if [ -n "$LINT_RESULT" ] && printf '%s\n' "$LINT_RESULT" | grep -qiE "(^|[[:space:]])error([[:space:]:]|$)|[1-9][0-9]* error|✖|×"; then
+    LINT_ERRORS=$(printf '%s\n' "$LINT_RESULT" | grep -iE "(^|[[:space:]])error([[:space:]:]|$)|[1-9][0-9]* error|✖|×" | head -5)
     CONTEXT="$CONTEXT\n⚠️ Lint errors in $REL_PATH:\n$LINT_ERRORS"
     case "$LINTER" in
       biome)  _add_codes $(echo "$LINT_RESULT" | awk '/━━/ && /\.(ts|tsx|js|jsx|css|json)/ {print $2}') ;;

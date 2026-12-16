@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # harness: scope-guard — blocks file writes outside allowed scopes
 set -euo pipefail
+command -v jq &>/dev/null || exit 0
 # 에이전트 환경변수 통합 — Claude/Gemini/Codex/Cursor 호환
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-${GEMINI_PROJECT_DIR:-${CODEX_PROJECT_DIR:-${CURSOR_PROJECT_DIR:-$PWD}}}}"
 

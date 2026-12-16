@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # harness: session-init — injects project context on session start
 set -euo pipefail
+command -v jq &>/dev/null || exit 0
 # 에이전트 환경변수 통합 — Claude/Gemini/Codex/Cursor 호환
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-${GEMINI_PROJECT_DIR:-${CODEX_PROJECT_DIR:-${CURSOR_PROJECT_DIR:-$PWD}}}}"
 
@@ -97,8 +98,13 @@ if [ -n "$IMPORTS" ]; then
   echo "$IMPORTS"
 fi
 
-# Domain glossary
+# Domain glossary (루트 domain-glossary.json 또는 docs/features/*/glossary.json)
 GLOSSARY="$PROJECT_DIR/domain-glossary.json"
+if [ ! -f "$GLOSSARY" ] && [ -d "$PROJECT_DIR/docs/features" ]; then
+  for g in "$PROJECT_DIR"/docs/features/*/glossary.json; do
+    [ -f "$g" ] && GLOSSARY="$g" && break
+  done
+fi
 if [ -f "$GLOSSARY" ]; then
   TERM_COUNT=$(jq '.terms | length' "$GLOSSARY" 2>/dev/null || echo 0)
   TERMS=$(jq -r '(.terms // {}) | keys | join(", ")' "$GLOSSARY" 2>/dev/null || true)

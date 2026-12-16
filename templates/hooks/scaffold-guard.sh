@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # harness: scaffold-guard — nudges AI to use scaffolder for new files
 set -euo pipefail
+command -v jq &>/dev/null || exit 0
 # 에이전트 환경변수 통합 — Claude/Gemini/Codex/Cursor 호환
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-${GEMINI_PROJECT_DIR:-${CODEX_PROJECT_DIR:-${CURSOR_PROJECT_DIR:-$PWD}}}}"
 
@@ -169,13 +170,15 @@ while IFS= read -r FILE_PATH; do
   fi
 
   # ── fileNaming 검증 — 새 파일의 이름이 config 규칙에 맞는지 확인 ──
-  # 언어 규약으로 강제되는 파일명 패턴은 스킵
+  # 언어/프레임워크 규약으로 강제되는 파일명 패턴은 스킵
   case "$(basename "$REL_PATH")" in
     *_test.go|*_test.rs)   continue ;; # Go/Rust 테스트
     test_*.py|conftest.py) continue ;; # Python 테스트
     mod.rs|lib.rs|main.rs) continue ;; # Rust 필수 파일
     *.module.css|*.module.scss) continue ;; # CSS Module
     __init__.py)           continue ;; # Python 패키지
+    index.*|page.*|layout.*|route.*|loading.*|error.*|not-found.*|middleware.*) continue ;; # 프레임워크 엔트리/라우트
+    README.*|CLAUDE.md|GEMINI.md|AGENTS.md|SKILL.md|Dockerfile|Makefile) continue ;; # 표준 문서/빌드 파일
   esac
   FILENAME=$(basename "$REL_PATH" | sed 's/\.[^.]*$//')
   EXT=$(basename "$REL_PATH" | grep -o '\.[^.]*$' || true)

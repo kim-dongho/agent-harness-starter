@@ -65,12 +65,12 @@ const POST_WRITE_AGENT_PROMPT = [
   '수정이 필요하면 간결하게 수정 내용을 설명하고, 추가 조치가 없으면 ok: true에 준하는 짧은 확인만 남긴다.',
 ].join('\n');
 
-/** hook 경로 헬퍼 — 에이전트별 환경변수 또는 상대경로 */
+/** hook 경로 헬퍼 — 에이전트별 환경변수 또는 상대경로 (공백 경로 안전 따옴표 포함) */
 function hookCmd(agent: string, hookFile: string): string {
   const dir = HOOKS_DIR_MAP[agent];
   switch (agent) {
-    case 'claude': return `\${CLAUDE_PROJECT_DIR}/${dir}/${hookFile}`;
-    case 'gemini': return `$GEMINI_PROJECT_DIR/${dir}/${hookFile}`;
+    case 'claude': return `"\${CLAUDE_PROJECT_DIR}/${dir}/${hookFile}"`;
+    case 'gemini': return `"$GEMINI_PROJECT_DIR/${dir}/${hookFile}"`;
     case 'codex': return `bash "$(git rev-parse --show-toplevel)/${dir}/${hookFile}"`;
     default: return `${dir}/${hookFile}`;
   }
@@ -78,9 +78,8 @@ function hookCmd(agent: string, hookFile: string): string {
 
 // ── 에이전트별 settings 생성 ──
 
-function generateClaudeSettings(projectDir: string) {
-  const dir = HOOKS_DIR_MAP.claude;
-  const h = (f: string) => `\${CLAUDE_PROJECT_DIR}/${dir}/${f}`;
+function generateClaudeSettings(_projectDir: string) {
+  const h = (f: string) => hookCmd('claude', f);
   return {
     PreToolUse: [
       { matcher: 'Write|Edit', hooks: [{ type: 'command', command: h('scope-guard.sh'), statusMessage: 'Checking file scope...' }] },
@@ -95,6 +94,7 @@ function generateClaudeSettings(projectDir: string) {
     Stop: [
       { hooks: [
         { type: 'command', command: h('stop-review.sh'), statusMessage: 'Running final harness review...' },
+        { type: 'command', command: h('learnings-recorder.sh'), statusMessage: 'Recording harness learnings...' },
       ] },
     ],
   };
@@ -113,6 +113,12 @@ function generateGeminiSettings(_projectDir: string) {
     SessionStart: [
       { hooks: [{ name: 'session-init', type: 'command', command: h('session-init.sh') }] },
     ],
+    AfterAgent: [
+      { hooks: [
+        { name: 'stop-review', type: 'command', command: h('stop-review.sh') },
+        { name: 'learnings-recorder', type: 'command', command: h('learnings-recorder.sh') },
+      ] },
+    ],
   };
 }
 
@@ -126,6 +132,15 @@ function generateCodexSettings(_projectDir: string) {
     PostToolUse: [
       { matcher: 'Bash|apply_patch', hooks: [{ type: 'command', command: h('post-write.sh'), statusMessage: 'Checking architecture rules...', timeout: 30 }] },
       { matcher: 'Bash|apply_patch', hooks: [{ type: 'agent', prompt: POST_WRITE_AGENT_PROMPT, timeout: 60 }] },
+    ],
+    SessionStart: [
+      { hooks: [{ type: 'command', command: h('session-init.sh'), timeout: 30 }] },
+    ],
+    Stop: [
+      { hooks: [
+        { type: 'command', command: h('stop-review.sh'), statusMessage: 'Running final harness review...', timeout: 60 },
+        { type: 'command', command: h('learnings-recorder.sh'), statusMessage: 'Recording harness learnings...', timeout: 30 },
+      ] },
     ],
   };
 }
