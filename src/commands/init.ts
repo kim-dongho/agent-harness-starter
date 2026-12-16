@@ -13,18 +13,65 @@
  *   6. skills 복사
  */
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import fs from 'fs-extra';
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
-import { AGENTS, ISSUE_TRACKERS } from '../constants.js';
+import { AGENTS, ISSUE_TRACKERS, GIT_PLATFORMS } from '../constants.js';
 import { getAdapter, type AgentType } from '../engines/adapters/index.js';
 import { loadStackRules, loadStackRulesByDir } from '../engines/adapters/loaders.js';
 import { setupHarnessHooks } from '../generators/harness-hooks.js';
-import { generateEnvExample } from '../generators/env.js';
 import { TEMPLATES_DIR } from '../scaffolder/utils.js';
 import { getSkillsTargetDir, replaceSkillPlaceholders } from '../scaffolder/agent-rules.js';
-import { getStackCategory, getStackRuleDirs, type AgentValue, type StackValue, type IssueTrackerValue } from '../constants.js';
+import { getStackCategory, getStackRuleDirs, type AgentValue, type StackValue, type IssueTrackerValue, type GitPlatformValue } from '../constants.js';
 import type { HarnessConfig } from '../engines/adapters/types.js';
+
+/** JSON 파일을 안전하게 읽는다 (파싱 실패 시 null 반환) */
+async function readJsonSafe<T = Record<string, any>>(filePath: string): Promise<T | null> {
+  try {
+    return await fs.readJson(filePath);
+  } catch {
+    return null;
+  }
+}
+
+/** 워크스페이스 패턴(예: "apps/*", "packages/web")을 실제 패키지 디렉토리 목록으로 확장한다 */
+async function expandWorkspacePattern(projectDir: string, rawPattern: string): Promise<string[]> {
+  const trimmed = rawPattern.trim();
+  if (!trimmed || trimmed.startsWith('!')) return [];
+  const results: string[] = [];
+
+  if (trimmed.endsWith('/*') || trimmed.endsWith('/**')) {
+    const base = trimmed.replace(/\/\*+$/, '');
+    const dir = path.join(projectDir, base);
+    if (await fs.pathExists(dir)) {
+      const entries = await fs.readdir(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.isDirectory()) results.push(path.join(dir, entry.name));
+      }
+    }
+  } else {
+    const dir = path.join(projectDir, trimmed);
+    if (await fs.pathExists(dir)) {
+      results.push(dir);
+    }
+  }
+  return results;
+}
+
+/** git remote URL에서 Git 플랫폼을 추정한다 */
+function detectGitPlatform(projectDir: string): GitPlatformValue {
+  try {
+    const remote = execFileSync('git', ['-C', projectDir, 'remote', 'get-url', 'origin'], {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    }).trim();
+    if (remote.toLowerCase().includes('gitlab')) return 'gitlab';
+  } catch {
+    // git 미설치 또는 remote 없음
+  }
+  return 'github';
+}
 
 /**
  * 모노레포 워크스페이스 하위 패키지 경로를 감지한다.
@@ -33,23 +80,25 @@ import type { HarnessConfig } from '../engines/adapters/types.js';
 export async function detectWorkspacePackages(projectDir: string): Promise<string[]> {
   const results: string[] = [];
 
-  // pnpm-workspace.yaml
+  // pnpm-workspace.yaml — packages: 섹션 하위 항목만 파싱
   const pnpmWs = path.join(projectDir, 'pnpm-workspace.yaml');
   if (await fs.pathExists(pnpmWs)) {
     const content = await fs.readFile(pnpmWs, 'utf-8');
-    // packages: 아래의 - "pattern" 줄을 파싱
     const lines = content.split('\n');
+    let inPackages = false;
     for (const line of lines) {
+      if (/^packages\s*:/.test(line)) {
+        inPackages = true;
+        continue;
+      }
+      if (inPackages && /^[A-Za-z0-9_-]+\s*:/.test(line)) {
+        inPackages = false;
+        continue;
+      }
+      if (!inPackages) continue;
       const match = line.match(/^\s*-\s*['"]?([^'"]+)['"]?\s*$/);
       if (match) {
-        const pattern = match[1].replace(/\/\*$/, '');
-        const dir = path.join(projectDir, pattern);
-        if (await fs.pathExists(dir)) {
-          const entries = await fs.readdir(dir, { withFileTypes: true });
-          for (const entry of entries) {
-            if (entry.isDirectory()) results.push(path.join(dir, entry.name));
-          }
-        }
+        results.push(...await expandWorkspacePattern(projectDir, match[1]));
       }
     }
     return results;
@@ -58,19 +107,12 @@ export async function detectWorkspacePackages(projectDir: string): Promise<strin
   // npm/yarn workspaces (package.json)
   const pkgPath = path.join(projectDir, 'package.json');
   if (await fs.pathExists(pkgPath)) {
-    const pkg = await fs.readJson(pkgPath);
-    const workspaces: string[] = Array.isArray(pkg.workspaces)
+    const pkg = await readJsonSafe(pkgPath);
+    const workspaces: string[] = Array.isArray(pkg?.workspaces)
       ? pkg.workspaces
-      : pkg.workspaces?.packages ?? [];
+      : pkg?.workspaces?.packages ?? [];
     for (const ws of workspaces) {
-      const pattern = ws.replace(/\/\*$/, '');
-      const dir = path.join(projectDir, pattern);
-      if (await fs.pathExists(dir)) {
-        const entries = await fs.readdir(dir, { withFileTypes: true });
-        for (const entry of entries) {
-          if (entry.isDirectory()) results.push(path.join(dir, entry.name));
-        }
-      }
+      results.push(...await expandWorkspacePattern(projectDir, ws));
     }
   }
 
@@ -113,9 +155,11 @@ export async function detectProject(projectDir: string): Promise<DetectedProject
   const allDeps: Record<string, string> = {};
   const pkgPath = path.join(projectDir, 'package.json');
   if (await fs.pathExists(pkgPath)) {
-    const pkg = await fs.readJson(pkgPath);
-    result.name = pkg.name ?? result.name;
-    Object.assign(allDeps, pkg.dependencies ?? {}, pkg.devDependencies ?? {});
+    const pkg = await readJsonSafe(pkgPath);
+    if (pkg) {
+      result.name = pkg.name ?? result.name;
+      Object.assign(allDeps, pkg.dependencies ?? {}, pkg.devDependencies ?? {});
+    }
   }
 
   // 모노레포: 워크스페이스 하위 package.json도 스캔
@@ -124,8 +168,10 @@ export async function detectProject(projectDir: string): Promise<DetectedProject
   for (const wpPath of workspacePaths) {
     const wpPkg = path.join(wpPath, 'package.json');
     if (await fs.pathExists(wpPkg)) {
-      const pkg = await fs.readJson(wpPkg);
-      Object.assign(allDeps, pkg.dependencies ?? {}, pkg.devDependencies ?? {});
+      const pkg = await readJsonSafe(wpPkg);
+      if (pkg) {
+        Object.assign(allDeps, pkg.dependencies ?? {}, pkg.devDependencies ?? {});
+      }
     }
   }
 
@@ -143,8 +189,7 @@ export async function detectProject(projectDir: string): Promise<DetectedProject
     }
     result.stacks.push(hasAppDir ? 'nextjs-app' : 'nextjs-pages');
   }
-  if (allDeps['@remix-run/react'] || allDeps['remix']) {
-
+  if (allDeps['@remix-run/react'] || allDeps['remix'] || allDeps['@react-router/dev']) {
     result.stacks.push('remix');
   }
   if (allDeps['nuxt']) {
@@ -156,7 +201,7 @@ export async function detectProject(projectDir: string): Promise<DetectedProject
   if (allDeps['@angular/core']) {
     result.stacks.push('angular');
   }
-  if (allDeps['react'] && allDeps['vite'] && !allDeps['next'] && !allDeps['@remix-run/react']) {
+  if (allDeps['react'] && allDeps['vite'] && !allDeps['next'] && !allDeps['@remix-run/react'] && !allDeps['@react-router/dev']) {
     result.stacks.push('react-vite');
   }
   if (allDeps['vue'] && allDeps['vite'] && !allDeps['nuxt']) {
@@ -187,8 +232,8 @@ export async function detectProject(projectDir: string): Promise<DetectedProject
   if (allDeps['vitest']) result.testRunner = 'vitest';
   else if (allDeps['jest']) result.testRunner = 'jest';
 
-  // 패키지 매니저 감지 (lock 파일 기준)
-  if (await fs.pathExists(path.join(projectDir, 'bun.lockb'))) result.packageManager = 'bun';
+  // 패키지 매니저 감지 (lock 파일 기준 — Bun 1.2+ 텍스트 bun.lock 포함)
+  if (await fs.pathExists(path.join(projectDir, 'bun.lock')) || await fs.pathExists(path.join(projectDir, 'bun.lockb'))) result.packageManager = 'bun';
   else if (await fs.pathExists(path.join(projectDir, 'pnpm-lock.yaml'))) result.packageManager = 'pnpm';
   else if (await fs.pathExists(path.join(projectDir, 'yarn.lock'))) result.packageManager = 'yarn';
 
@@ -227,28 +272,37 @@ export async function detectProject(projectDir: string): Promise<DetectedProject
 
     const pyProject = path.join(dir, 'pyproject.toml');
     const reqTxt = path.join(dir, 'requirements.txt');
-    if (await fs.pathExists(pyProject) || await fs.pathExists(reqTxt)) {
+    const hasPyProject = await fs.pathExists(pyProject);
+    const hasReqTxt = await fs.pathExists(reqTxt);
+    if (hasPyProject || hasReqTxt) {
       if (!result.languages.includes('python')) result.languages.push('python');
-      // pyproject.toml 또는 requirements.txt에서 프레임워크 감지
-      const pyFile = await fs.pathExists(pyProject) ? pyProject : await fs.pathExists(reqTxt) ? reqTxt : null;
-      if (pyFile) {
-        const pyContent = await fs.readFile(pyFile, 'utf-8');
-        if (pyContent.includes('fastapi') && !result.stacks.includes('python-fastapi')) {
-          result.stacks.push('python-fastapi');
-        } else if (pyContent.includes('django') && !result.stacks.includes('python-django')) {
-          result.stacks.push('python-django');
-        }
+      // pyproject.toml과 requirements.txt 둘 다 있으면 모두 검사
+      const pyContents: string[] = [];
+      if (hasPyProject) pyContents.push(await fs.readFile(pyProject, 'utf-8'));
+      if (hasReqTxt) pyContents.push(await fs.readFile(reqTxt, 'utf-8'));
+      const pyContent = pyContents.join('\n');
+      if (pyContent.includes('fastapi') && !result.stacks.includes('python-fastapi')) {
+        result.stacks.push('python-fastapi');
+      }
+      if (pyContent.includes('django') && !result.stacks.includes('python-django')) {
+        result.stacks.push('python-django');
       }
       if ((await fs.pathExists(path.join(dir, 'ruff.toml')) || await fs.pathExists(path.join(dir, '.ruff.toml'))) && !result.linters.includes('ruff')) result.linters.push('ruff');
     }
 
     const pomXml = path.join(dir, 'pom.xml');
     const buildGradle = path.join(dir, 'build.gradle');
-    if (await fs.pathExists(pomXml) || await fs.pathExists(buildGradle)) {
+    const buildGradleKts = path.join(dir, 'build.gradle.kts');
+    const hasPom = await fs.pathExists(pomXml);
+    const hasGradle = await fs.pathExists(buildGradle);
+    const hasGradleKts = await fs.pathExists(buildGradleKts);
+    if (hasPom || hasGradle || hasGradleKts) {
       if (!result.languages.includes('java')) result.languages.push('java');
-      const buildContent = await fs.pathExists(pomXml)
+      const buildContent = hasPom
         ? await fs.readFile(pomXml, 'utf-8')
-        : await fs.readFile(buildGradle, 'utf-8');
+        : hasGradleKts
+          ? await fs.readFile(buildGradleKts, 'utf-8')
+          : await fs.readFile(buildGradle, 'utf-8');
       if ((buildContent.includes('spring-boot') || buildContent.includes('org.springframework')) && !result.stacks.includes('java-spring')) {
         result.stacks.push('java-spring');
       }
@@ -282,8 +336,8 @@ export async function detectProject(projectDir: string): Promise<DetectedProject
     else if (lang === 'rust') { result.packageManager = 'cargo'; result.testRunner = 'cargo test'; }
     else if (lang === 'python') {
       result.testRunner = 'pytest';
-      // poetry lock 있으면 poetry, 아니면 pip
       for (const dir of scanDirs) {
+        if (await fs.pathExists(path.join(dir, 'uv.lock'))) { result.packageManager = 'uv'; break; }
         if (await fs.pathExists(path.join(dir, 'poetry.lock'))) { result.packageManager = 'poetry'; break; }
       }
       if (result.packageManager === 'npm') result.packageManager = 'pip';
@@ -291,7 +345,7 @@ export async function detectProject(projectDir: string): Promise<DetectedProject
     else if (lang === 'java') {
       result.testRunner = 'junit';
       for (const dir of scanDirs) {
-        if (await fs.pathExists(path.join(dir, 'build.gradle'))) { result.packageManager = 'gradle'; break; }
+        if (await fs.pathExists(path.join(dir, 'build.gradle')) || await fs.pathExists(path.join(dir, 'build.gradle.kts'))) { result.packageManager = 'gradle'; break; }
         if (await fs.pathExists(path.join(dir, 'pom.xml'))) { result.packageManager = 'maven'; break; }
       }
     }
@@ -317,7 +371,7 @@ export async function detectProject(projectDir: string): Promise<DetectedProject
         const entries: string[] = await fs.readdir(srcDir).catch(() => [] as string[]);
         if (entries.includes('domain') && entries.includes('application')) { result.architecture = 'clean'; break; }
         else if (entries.includes('modules')) { result.architecture = 'modular'; break; }
-        else if (entries.includes('controllers') && entries.includes('services')) { result.architecture = 'modular'; break; }
+        else if (entries.includes('controllers') && entries.includes('services')) { result.architecture = 'layered'; break; }
       }
       const rootEntries: string[] = await fs.readdir(dir).catch(() => [] as string[]);
       if (rootEntries.includes('internal') && rootEntries.includes('cmd')) { result.architecture = 'clean'; break; }
@@ -365,7 +419,15 @@ export async function initHarness(projectDir?: string): Promise<void> {
   });
   if (p.isCancel(agent)) { p.outro('취소됨'); return; }
 
-  // 3. 이슈 트래커 선택
+  // 3. Git 플랫폼 & 이슈 트래커 선택
+  const detectedPlatform = detectGitPlatform(root);
+  const gitPlatform = await p.select({
+    message: 'Git 플랫폼을 선택하세요',
+    initialValue: detectedPlatform,
+    options: GIT_PLATFORMS.map((g) => ({ value: g.value, label: g.label })),
+  });
+  if (p.isCancel(gitPlatform)) { p.outro('취소됨'); return; }
+
   const issueTracker = await p.select({
     message: '이슈 트래커를 선택하세요',
     options: ISSUE_TRACKERS.map((t) => ({ value: t.value, label: t.label })),
@@ -379,49 +441,58 @@ export async function initHarness(projectDir?: string): Promise<void> {
   });
   if (p.isCancel(confirm) || !confirm) { p.outro('취소됨'); return; }
 
-  // 5. harness.config.json 생성 (기존 config가 있으면 adapters merge)
+  // 5. harness.config.json 생성 (기존 config가 있으면 사용자 커스터마이징 보존 + adapters 병합)
   spinner.start('harness.config.json 생성 중...');
   const existingConfigPath = path.join(root, 'harness.config.json');
-  const existingAdapters: string[] = await fs.pathExists(existingConfigPath)
-    ? ((await fs.readJson(existingConfigPath)).agent?.adapters ?? [])
-    : [];
+  const existingConfig = await fs.pathExists(existingConfigPath)
+    ? await readJsonSafe<Partial<HarnessConfig>>(existingConfigPath)
+    : null;
+  const existingAdapters: string[] = existingConfig?.agent?.adapters ?? [];
 
   const archForbiddenImports: Record<string, Record<string, string[]>> = {
     fsd: { shared: ['features', 'pages', 'app'], entities: ['features', 'pages', 'app'], features: ['widgets', 'pages', 'app'] },
     clean: { domain: ['infrastructure', 'presentation'], application: ['infrastructure', 'presentation'] },
+    layered: { repository: ['controller', 'route'], service: ['controller', 'route'] },
   };
+
+  const defaultAllowedScopes = detected.isMonorepo
+    ? ['apps/**/*', 'packages/**/*', 'tests/**/*', 'docs/**/*']
+    : ['src/**/*', 'tests/**/*', 'docs/**/*'];
+  const defaultStandards: HarnessConfig['rules']['codingStandards'] = [
+    { id: 'no-hardcoded-secrets', description: '시크릿/크리덴셜을 코드에 하드코딩하지 않는다', severity: 'error' },
+    { id: 'no-console-log', description: 'console.log를 디버깅 용도로 남기지 않는다', severity: 'error' },
+    { id: 'no-commented-code', description: '주석 처리된 코드 블록을 커밋하지 않는다', severity: 'error' },
+  ];
 
   const config: HarnessConfig = {
     project: {
-      name: detected.name,
-      framework: detected.stacks[0] ?? 'unknown',
-      packageManager: detected.packageManager,
-      language: detected.language,
+      name: existingConfig?.project?.name ?? detected.name,
+      framework: existingConfig?.project?.framework ?? (detected.stacks[0] ?? 'unknown'),
+      packageManager: existingConfig?.project?.packageManager ?? detected.packageManager,
+      language: existingConfig?.project?.language ?? detected.language,
     },
     architecture: {
-      style: detected.architecture,
-      enforceIndexGen: true,
-      forbiddenImports: archForbiddenImports[detected.architecture] ?? {},
+      style: existingConfig?.architecture?.style ?? detected.architecture,
+      enforceIndexGen: existingConfig?.architecture?.enforceIndexGen ?? true,
+      forbiddenImports: existingConfig?.architecture?.forbiddenImports ?? (archForbiddenImports[detected.architecture] ?? {}),
     },
     development: {
-      linter: detected.linters[0] ?? 'none',
-      formatter: detected.linters.includes('biome') ? 'biome' : detected.linters.includes('eslint') ? 'prettier' : 'none',
-      styling: '',
+      linter: existingConfig?.development?.linter ?? (detected.linters[0] ?? 'none'),
+      formatter: existingConfig?.development?.formatter ?? (detected.linters.includes('biome') ? 'biome' : detected.linters.includes('eslint') ? 'prettier' : 'none'),
+      styling: existingConfig?.development?.styling ?? '',
     },
     testing: {
-      runner: detected.testRunner,
-      minCoverage: { statements: 80, branches: 75, functions: 80, lines: 80 },
-      requireTestFileWithImplementation: false,
+      runner: existingConfig?.testing?.runner ?? detected.testRunner,
+      minCoverage: existingConfig?.testing?.minCoverage ?? { statements: 80, branches: 75, functions: 80, lines: 80 },
+      requireTestFileWithImplementation: existingConfig?.testing?.requireTestFileWithImplementation ?? false,
     },
     agent: {
-      persona: 'senior-developer',
-      allowedScopes: detected.isMonorepo
-        ? ['apps/**/*', 'packages/**/*', 'tests/**/*', 'docs/**/*']
-        : ['src/**/*', 'tests/**/*', 'docs/**/*'],
+      persona: existingConfig?.agent?.persona ?? 'senior-developer',
+      allowedScopes: existingConfig?.agent?.allowedScopes ?? defaultAllowedScopes,
       adapters: [...new Set([...existingAdapters, agent as string])],
     },
     rules: {
-      fileNaming: {
+      fileNaming: existingConfig?.rules?.fileNaming ?? {
         components: 'PascalCase',
         hooks: 'camelCase',
         utils: 'camelCase',
@@ -429,11 +500,7 @@ export async function initHarness(projectDir?: string): Promise<void> {
         models: 'camelCase',
         testSuffix: '.test',
       },
-      codingStandards: [
-        { id: 'no-hardcoded-secrets', description: '시크릿/크리덴셜을 코드에 하드코딩하지 않는다', severity: 'error' as const },
-        { id: 'no-console-log', description: 'console.log를 디버깅 용도로 남기지 않는다', severity: 'error' as const },
-        { id: 'no-commented-code', description: '주석 처리된 코드 블록을 커밋하지 않는다', severity: 'error' as const },
-      ],
+      codingStandards: existingConfig?.rules?.codingStandards ?? defaultStandards,
     },
   };
 
@@ -506,6 +573,7 @@ export async function initHarness(projectDir?: string): Promise<void> {
     projectName: detected.name,
     agent: agent as AgentValue,
     issueTracker: issueTracker as IssueTrackerValue,
+    gitPlatform: gitPlatform as GitPlatformValue,
     repoStructure: detected.isMonorepo ? 'monorepo' : 'polyrepo',
     stack: primaryStack,
     stacks: detected.stacks.length > 0
@@ -521,7 +589,7 @@ export async function initHarness(projectDir?: string): Promise<void> {
   });
   spinner.stop('Skills 복사 완료');
 
-  // 9. .env.example에 하네스 변수 추가 (Jira/GitLab)
+  // 9. .env.example에 하네스 변수 추가 (Jira / Git 플랫폼)
   const envExamplePath = path.join(root, '.env.example');
   const existing = await fs.pathExists(envExamplePath) ? await fs.readFile(envExamplePath, 'utf-8') : '';
   const appendLines: string[] = [];
@@ -529,8 +597,10 @@ export async function initHarness(projectDir?: string): Promise<void> {
   if (issueTracker === 'jira' && !existing.includes('JIRA_BASE_URL')) {
     appendLines.push('', '# ─── Jira ───', 'JIRA_BASE_URL=https://your-domain.atlassian.net', 'JIRA_USER_EMAIL=', 'JIRA_API_TOKEN=');
   }
-  if (!existing.includes('GITLAB_URL')) {
+  if (gitPlatform === 'gitlab' && !existing.includes('GITLAB_URL')) {
     appendLines.push('', '# ─── GitLab ───', '# glab CLI 사용 시: glab auth login 으로 인증', '# API 직접 호출 시: Personal Access Token (api scope)', 'GITLAB_URL=https://gitlab.example.com', 'GITLAB_TOKEN=', '# git remote에서 자동 감지됨. 감지 실패 시 직접 입력 (예: group/project-name)', 'GITLAB_PROJECT_ID=');
+  } else if (gitPlatform === 'github' && !existing.includes('GITHUB_TOKEN')) {
+    appendLines.push('', '# ─── GitHub ───', '# gh CLI 사용 시: gh auth login 으로 인증 (토큰 불필요)', '# GITHUB_TOKEN=');
   }
 
   if (appendLines.length > 0) {

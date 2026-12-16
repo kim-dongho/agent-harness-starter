@@ -5,8 +5,9 @@
  */
 import path from 'node:path';
 import fs from 'fs-extra';
-import { getStackCategory, STACKS, type StackValue } from '../constants.js';
-import type { UserChoices, StackConfig } from '../prompts/types.js';
+import { getStackCategory, type StackValue } from '../constants.js';
+import { getStackLabel, getAppName } from '../scaffolder/utils.js';
+import type { UserChoices } from '../prompts/types.js';
 
 /**
  * 사용자 선택에 맞는 프로젝트 README.md를 동적으로 생성한다.
@@ -221,37 +222,12 @@ export async function generateReadme(projectDir: string, choices: UserChoices): 
 
 // ─── Helpers ───
 
-function getStackLabel(stack: StackValue): string {
-  const all = [
-    ...STACKS.frontend.items,
-    ...STACKS.backend.items,
-    ...STACKS.blockchain.items,
-    // ...STACKS.mobile.items,
-  ];
-  return all.find((s) => s.value === stack)?.label ?? stack;
-}
-
 function getAgentLabel(agent: string): string {
   const map: Record<string, string> = {
-    claude: 'Claude Code', cursor: 'Cursor', windsurf: 'Windsurf',
-    cline: 'Cline', copilot: 'GitHub Copilot', aider: 'Aider', gemini: 'Gemini CLI',
+    claude: 'Claude Code', gemini: 'Gemini CLI', codex: 'OpenAI Codex CLI',
+    cursor: 'Cursor', windsurf: 'Windsurf', cline: 'Cline', copilot: 'GitHub Copilot', aider: 'Aider',
   };
   return map[agent] ?? agent;
-}
-
-function getAppName(stack: string): string {
-  const map: Record<string, string> = {
-    'nextjs-app': 'web', 'nextjs-pages': 'web', 'react-vite': 'web',
-    'vue-vite': 'web', 'nuxt': 'web', 'sveltekit': 'web', 'angular': 'web',
-    'go-gin': 'api', 'go-echo': 'api', 'java-spring': 'api',
-    'python-fastapi': 'api', 'python-django': 'api',
-    'node-express': 'api', 'node-nestjs': 'api', 'node-hono': 'api',
-    'solidity-hardhat': 'contracts', 'solidity-foundry': 'contracts',
-    'solana-anchor': 'contracts', 'move-sui': 'contracts', 'move-aptos': 'contracts',
-    'ton-tact': 'contracts', 'cosmwasm': 'contracts',
-    'react-native': 'mobile', 'flutter': 'mobile',
-  };
-  return map[stack] ?? stack;
 }
 
 function getDefaultPort(stack: StackValue): string {
@@ -261,15 +237,17 @@ function getDefaultPort(stack: StackValue): string {
   if (category === 'go') return '8080';
   if (category === 'python') return '8000';
   if (category === 'java') return '8080';
+  if (category === 'rust') return '8080';
   return '-';
 }
 
 function getDevCommand(choices: UserChoices): string {
-  if (choices.repoStructure === 'monorepo') return 'pnpm dev';
-  const pm = choices.packageManager;
+  const pm = choices.packageManager ?? 'npm';
+  if (choices.repoStructure === 'monorepo') return `${pm} run dev`;
   const category = getStackCategory(choices.stack);
   if (category === 'go') return 'go run ./cmd/server';
-  if (category === 'python') return 'uvicorn app.main:app --reload';
+  if (category === 'python') return choices.stack === 'python-django' ? 'python manage.py runserver' : 'uvicorn app.main:app --reload';
   if (category === 'java') return choices.buildTool === 'maven' ? 'mvn spring-boot:run' : 'gradle bootRun';
-  return pm ? `${pm} run dev` : 'npm run dev';
+  if (category === 'rust') return 'cargo run';
+  return `${pm} run dev`;
 }

@@ -131,7 +131,7 @@ export async function setupSolanaAnchor(dir: string): Promise<void> {
   await fs.ensureDir(path.join(dir, 'tests'));
   await fs.ensureDir(path.join(dir, 'app'));
 
-  await fs.writeFile(path.join(dir, 'Anchor.toml'), `[features]\nseeds = false\nskip-lint = false\n\n[programs.localnet]\n${name} = "${name}"\n\n[provider]\ncluster = "Localnet"\nwallet = "~/.config/solana/id.json"\n`);
+  await fs.writeFile(path.join(dir, 'Anchor.toml'), `[features]\nseeds = false\nskip-lint = false\n\n[programs.localnet]\n${name} = "11111111111111111111111111111111"\n\n[provider]\ncluster = "Localnet"\nwallet = "~/.config/solana/id.json"\n`);
 
   await fs.writeFile(path.join(dir, `programs/${name}/src/lib.rs`), `use anchor_lang::prelude::*;
 
@@ -175,13 +175,18 @@ export async function setupMoveSui(dir: string): Promise<void> {
     use sui::transfer;
     use sui::tx_context::{Self, TxContext};
 
+    const E_OVERFLOW: u64 = 0;
+
     public struct Counter has key { id: UID, value: u64 }
 
     public entry fun create(ctx: &mut TxContext) {
         transfer::share_object(Counter { id: object::new(ctx), value: 0 });
     }
 
-    public entry fun increment(counter: &mut Counter) { counter.value = counter.value + 1; }
+    public entry fun increment(counter: &mut Counter) {
+        assert!(counter.value < 1_000_000, E_OVERFLOW);
+        counter.value = counter.value + 1;
+    }
     public fun value(counter: &Counter): u64 { counter.value }
 }
 `);

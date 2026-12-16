@@ -209,23 +209,26 @@ function getNodeDockerfile(config: StackConfig): string {
   const setup = pmSetup(pm);
   const install = pmInstall(pm);
 
-  // Express 수동 생성은 tsx로 실행, NestJS는 dist
   const isManual = ['node-express', 'node-hono', 'node-fastify'].includes(config.stack);
+  const isJs = config.language === 'javascript';
 
   if (isManual) {
-    // 빌드 없이 tsx로 직접 실행 (개발용 간단 Dockerfile)
+    const startCmd = isJs
+      ? 'CMD ["node", "src/index.js"]'
+      : 'CMD ["npx", "tsx", "src/index.ts"]';
     return `FROM node:22-alpine
 WORKDIR /app
 ${setup}
 COPY . .
 RUN ${install}
 
+ENV PORT=4000
 EXPOSE 4000
-CMD ["npx", "tsx", "src/index.ts"]
+${startCmd}
 `;
   }
 
-  // NestJS 등 CLI가 만든 프로젝트 — build 스크립트가 없으면 tsx로 fallback
+  // NestJS 등 CLI가 만든 프로젝트 — build 스크립트가 없으면 tsx/node로 fallback
   return `FROM node:22-alpine
 WORKDIR /app
 ${setup}
@@ -233,6 +236,7 @@ COPY . .
 RUN ${install}
 RUN if grep -q '"build"' package.json; then ${pmRun(pm)} run build; fi
 
+ENV PORT=4000
 EXPOSE 4000
 CMD ["sh", "-c", "if [ -f dist/main.js ]; then node dist/main.js; else npx tsx src/main.ts; fi"]
 `;
@@ -332,11 +336,12 @@ WORKDIR /app
 COPY *.gradle* ./
 COPY gradle* ./
 COPY src ./src
-RUN gradle build -x test --no-daemon || true
+RUN gradle build -x test --no-daemon
+RUN cp $(ls build/libs/*.jar | grep -v -- '-plain\.jar$' | head -1) /app/app.jar
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-COPY --from=builder /app/build/libs/*.jar app.jar
+COPY --from=builder /app/app.jar app.jar
 
 EXPOSE 8080
 CMD ["java", "-jar", "app.jar"]
@@ -369,7 +374,7 @@ RUN apk add --no-cache musl-dev pkgconfig openssl-dev openssl-libs-static
 COPY Cargo.toml Cargo.lock* ./
 COPY src ./src
 RUN cargo build --release
-RUN find target/release -maxdepth 1 -perm +111 -type f ! -name '.*' ! -name '*.d' | head -1 | xargs -I{} cp {} /server
+RUN find target/release -maxdepth 1 -perm /111 -type f ! -name '.*' ! -name '*.d' | head -1 | xargs -I{} cp {} /server
 
 FROM alpine:3.20
 WORKDIR /app
@@ -387,11 +392,12 @@ WORKDIR /app
 COPY *.gradle* ./
 COPY gradle* ./
 COPY src ./src
-RUN gradle build -x test --no-daemon || true
+RUN gradle build -x test --no-daemon
+RUN cp $(ls build/libs/*.jar | grep -v -- '-plain\.jar$' | head -1) /app/app.jar
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-COPY --from=builder /app/build/libs/*.jar app.jar
+COPY --from=builder /app/app.jar app.jar
 
 EXPOSE 8080
 CMD ["java", "-jar", "app.jar"]
@@ -421,7 +427,8 @@ async function writeDockerCompose(projectDir: string, stacks: StackConfig[]): Pr
   const services: Record<string, object> = {};
   const isMulti = stacks.length > 1;
 
-  /** 컨테이너 내부 포트 (카테고리별) */
+  /** 컨테이너 내부 포트 (카테고리별 — nginx 정적 FE는 80) */
+  const nginxFrontendStacks = new Set(['react-vite', 'vue-vite', 'astro', 'solid-start', 'qwik']);
   const containerPortMap: Record<string, number> = {
     frontend: 3000,
     'node-backend': 4000,
@@ -455,7 +462,9 @@ async function writeDockerCompose(projectDir: string, stacks: StackConfig[]): Pr
     const appName = getAppNameForDocker(config.stack);
     const buildCtx = isMulti ? `./apps/${appName}` : '.';
 
-    const containerPort = containerPortMap[category];
+    const containerPort = category === 'frontend' && nginxFrontendStacks.has(config.stack)
+      ? 80
+      : containerPortMap[category];
     if (containerPort === undefined) continue; // blockchain/mobile 스킵
 
     let hostPort = hostPortMap[category] ?? containerPort;
@@ -552,12 +561,7 @@ __pycache__
 .venv
 target
 graphify-out
-pnpm-lock.yaml
-pnpm-workspace.yaml
 .npmrc
-package-lock.json
-yarn.lock
-bun.lock
 `;
 
 // ─── Helpers ───
@@ -587,7 +591,7 @@ function objToYaml(obj: Record<string, unknown>, indent: number): string {
       for (const item of value) {
         result += `${pad}  - ${typeof item === 'string' ? `"${item}"` : item}\n`;
       }
-    } else if (typeof value === 'string') {
+    } else if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
       result += `${pad}${key}: ${value}\n`;
     } else if (typeof value === 'object' && value !== null) {
       result += `${pad}${key}:\n`;

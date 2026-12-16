@@ -33,26 +33,34 @@ export async function setupTestFramework(projectDir: string, config: StackConfig
   if (!pkg.devDependencies) pkg.devDependencies = {};
   if (!pkg.scripts) pkg.scripts = {};
 
+  const isReactStack = ['nextjs-app', 'nextjs-pages', 'react-vite', 'remix'].includes(config.stack);
+  const ts = config.language !== 'javascript';
+
   if (config.testFramework === 'vitest') {
     pkg.devDependencies['vitest'] = '^3';
-    pkg.devDependencies['@testing-library/react'] = '^16';
-    pkg.devDependencies['@testing-library/jest-dom'] = '^6';
+    if (category === 'frontend') {
+      pkg.devDependencies['jsdom'] = '^26';
+      pkg.devDependencies['@testing-library/jest-dom'] = '^6';
+      if (isReactStack) {
+        pkg.devDependencies['@testing-library/react'] = '^16';
+      }
+    }
     pkg.scripts['test'] = 'vitest';
     pkg.scripts['test:run'] = 'vitest run';
 
     await fs.writeJson(pkgPath, pkg, { spaces: 2 });
 
-    // vitest.config.ts
-    const ts = config.language !== 'javascript';
+    // vitest.config.ts / .js
+    const ext = ts ? 'ts' : 'js';
     await fs.writeFile(
-      path.join(projectDir, `vitest.config.${ts ? 'ts' : 'js'}`),
+      path.join(projectDir, `vitest.config.${ext}`),
       `import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
     environment: '${category === 'frontend' ? 'jsdom' : 'node'}',
     globals: true,${category === 'frontend' ? `
-    setupFiles: ['./vitest.setup.${ts ? 'ts' : 'js'}'],` : ''}
+    setupFiles: ['./vitest.setup.${ext}'],` : ''}
   },
 });
 `,
@@ -64,8 +72,10 @@ export default defineConfig({
       try {
         const tsconfig = await fs.readJson(tsconfigPath);
         if (!tsconfig.exclude) tsconfig.exclude = [];
-        if (!tsconfig.exclude.includes('vitest.config.ts')) {
-          tsconfig.exclude.push('vitest.config.ts', 'vitest.setup.ts');
+        const cfgFile = `vitest.config.${ext}`;
+        const setupFile = `vitest.setup.${ext}`;
+        if (!tsconfig.exclude.includes(cfgFile)) {
+          tsconfig.exclude.push(cfgFile, setupFile);
         }
         await fs.writeJson(tsconfigPath, tsconfig, { spaces: 2 });
       } catch {
@@ -76,19 +86,21 @@ export default defineConfig({
     // frontend면 setup 파일도 생성
     if (category === 'frontend') {
       await fs.writeFile(
-        path.join(projectDir, `vitest.setup.${ts ? 'ts' : 'js'}`),
+        path.join(projectDir, `vitest.setup.${ext}`),
         `import '@testing-library/jest-dom/vitest';\n`,
       );
     }
   } else if (config.testFramework === 'jest') {
     pkg.devDependencies['jest'] = '^29';
-    if (config.language === 'typescript') {
+    if (ts) {
       pkg.devDependencies['@types/jest'] = '^29';
       pkg.devDependencies['ts-jest'] = '^29';
       pkg.devDependencies['ts-node'] = '^10';
     }
     if (category === 'frontend') {
-      pkg.devDependencies['@testing-library/react'] = '^16';
+      if (isReactStack) {
+        pkg.devDependencies['@testing-library/react'] = '^16';
+      }
       pkg.devDependencies['@testing-library/jest-dom'] = '^6';
       pkg.devDependencies['jest-environment-jsdom'] = '^29';
     }
@@ -98,8 +110,7 @@ export default defineConfig({
     await fs.writeJson(pkgPath, pkg, { spaces: 2 });
 
     // jest config — 언어에 따라 ts/js 분기
-    const isTs = config.language === 'typescript';
-    if (isTs) {
+    if (ts) {
       await fs.writeFile(
         path.join(projectDir, 'jest.config.ts'),
         `import type { Config } from 'jest';
