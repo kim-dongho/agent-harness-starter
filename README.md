@@ -356,10 +356,17 @@ npx vitest run
 
 ## Publishing
 
+Automated via **Release Please** (`.github/workflows/release.yml`):
+
+1. Push Conventional Commits (`feat:`, `fix:`, etc.) to `main`
+2. Release Please automatically opens/updates a Release PR with `CHANGELOG.md` and version bump
+3. Merging the Release PR creates the git tag, GitHub Release, and publishes to npm automatically
+
+Manual fallback:
+
 ```bash
-npm version patch && npm run publish:npm   # 0.1.0 → 0.1.1 (bug fix)
-npm version minor && npm run publish:npm   # 0.1.1 → 0.2.0 (feature)
-npm version major && npm run publish:npm   # 0.2.0 → 1.0.0 (breaking change)
+npm version patch && npm run publish:npm   # 0.2.0 → 0.2.1 (bug fix)
+npm version minor && npm run publish:npm   # 0.2.0 → 0.3.0 (feature)
 ```
 
 ---

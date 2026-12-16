@@ -369,10 +369,17 @@ npm test
 
 ## 배포
 
+**Release Please** (`.github/workflows/release.yml`)로 자동 배포됩니다:
+
+1. `main`에 Conventional Commits (`feat:`, `fix:` 등) 푸시
+2. Release Please가 `CHANGELOG.md`와 버전을 갱신한 Release PR 자동 생성/업데이트
+3. Release PR 머지 시 태그·GitHub Release 생성 및 npm 자동 배포
+
+수동 배포가 필요한 경우:
+
 ```bash
-npm version patch && npm run publish:npm   # 0.1.0 → 0.1.1 (버그 수정)
-npm version minor && npm run publish:npm   # 0.1.1 → 0.2.0 (기능 추가)
-npm version major && npm run publish:npm   # 0.2.0 → 1.0.0 (Breaking Change)
+npm version patch && npm run publish:npm   # 0.2.0 → 0.2.1 (버그 수정)
+npm version minor && npm run publish:npm   # 0.2.0 → 0.3.0 (기능 추가)
 ```
 
 ---
