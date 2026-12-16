@@ -1,0 +1,12 @@
+node_modules
+dist
+.test-output
+.test-docker
+.claude/settings.local.json
+.gemini/
+.codex/
+.harness/
+.test-hooks
+GEMINI.md
+AGENTS.md
+.env
