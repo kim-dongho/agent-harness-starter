@@ -79,7 +79,7 @@ function generateAllTests(): DockerTestCase[] {
 
   const FE_STACKS = [
     'nextjs-app', 'nextjs-pages', 'react-vite', 'vue-vite',
-    'nuxt', 'sveltekit', 'angular', 'astro', 'remix', 'solid-start', 'qwik',
+    'nuxt', 'sveltekit', 'angular', 'remix',
   ] as const;
 
   for (const stack of FE_STACKS) {
@@ -92,7 +92,7 @@ function generateAllTests(): DockerTestCase[] {
   // Backend Node × 패키지매니저
   // ════════════════════════════════════
 
-  const NODE_STACKS = ['node-express', 'node-nestjs', 'node-hono', 'node-fastify'] as const;
+  const NODE_STACKS = ['node-express', 'node-nestjs'] as const;
 
   for (const stack of NODE_STACKS) {
     for (const pm of PMs) {
@@ -104,7 +104,7 @@ function generateAllTests(): DockerTestCase[] {
   // Backend Go
   // ════════════════════════════════════
 
-  for (const stack of ['go-gin', 'go-echo', 'go-fiber'] as const) {
+  for (const stack of ['go-gin', 'go-fiber'] as const) {
     tests.push(makeGoTest(stack));
   }
 
@@ -112,7 +112,7 @@ function generateAllTests(): DockerTestCase[] {
   // Backend Python × 패키지매니저 × 프레임워크
   // ════════════════════════════════════
 
-  for (const stack of ['python-fastapi', 'python-django', 'python-flask'] as const) {
+  for (const stack of ['python-fastapi', 'python-django'] as const) {
     for (const pm of PY_PMs) {
       tests.push(makePythonTest(stack, pm));
     }
@@ -130,53 +130,14 @@ function generateAllTests(): DockerTestCase[] {
   // Backend Rust
   // ════════════════════════════════════
 
-  for (const stack of ['rust-axum', 'rust-actix'] as const) {
-    tests.push(makeRustTest(stack));
-  }
-
-  // ════════════════════════════════════
-  // Backend Kotlin
-  // ════════════════════════════════════
-
-  tests.push({
-    name: 'kotlin-ktor',
-    category: 'backend-kotlin',
-    choices: {
-      projectName: 'test-kotlin-ktor', agent: 'claude', repoStructure: 'polyrepo',
-      stack: 'kotlin-ktor', architecture: 'layered',
-      database: 'none', apiStyle: 'rest', apiDocs: 'none',
-      graphify: false, docker: true, autoInstall: false,
-    },
-    healthUrl: `http://localhost:${portCounter}/health`,
-    port: nextPort(8080),
-    expectedResponse: 'ok',
-  });
-
-  // ════════════════════════════════════
-  // Backend .NET
-  // ════════════════════════════════════
-
-  tests.push({
-    name: 'dotnet',
-    category: 'backend-dotnet',
-    choices: {
-      projectName: 'test-dotnet', agent: 'claude', repoStructure: 'polyrepo',
-      stack: 'dotnet', architecture: 'layered',
-      database: 'none', apiStyle: 'rest', apiDocs: 'none',
-      graphify: false, docker: true, autoInstall: false,
-    },
-    healthUrl: `http://localhost:${portCounter}/health`,
-    port: nextPort(8080),
-    expectedResponse: 'ok',
-  });
+  tests.push(makeRustTest('rust-axum'));
 
   // ════════════════════════════════════
   // Blockchain (생성 + 파일 검증만)
   // ════════════════════════════════════
 
   for (const stack of [
-    'solidity-hardhat', 'solidity-foundry', 'solana-anchor',
-    'move-sui', 'move-aptos', 'ton-tact', 'cosmwasm',
+    'solidity-hardhat', 'solidity-foundry', 'solana-anchor', 'move-sui',
   ] as const) {
     tests.push({
       name: stack,
@@ -189,32 +150,6 @@ function generateAllTests(): DockerTestCase[] {
       healthUrl: '', port: '', expectedResponse: '',
     });
   }
-
-  // ════════════════════════════════════
-  // Mobile (생성 + 파일 검증만)
-  // ════════════════════════════════════
-
-  tests.push({
-    name: 'react-native',
-    category: 'mobile',
-    choices: {
-      projectName: 'test-react-native', agent: 'claude', repoStructure: 'polyrepo',
-      stack: 'react-native', architecture: 'feature-first', packageManager: 'npm',
-      graphify: false, docker: false, autoInstall: false,
-    },
-    healthUrl: '', port: '', expectedResponse: '',
-  });
-
-  tests.push({
-    name: 'flutter',
-    category: 'mobile',
-    choices: {
-      projectName: 'test-flutter', agent: 'claude', repoStructure: 'polyrepo',
-      stack: 'flutter', architecture: 'feature-first',
-      graphify: false, docker: false, autoInstall: false,
-    },
-    healthUrl: '', port: '', expectedResponse: '',
-  });
 
   // ════════════════════════════════════
   // 모노레포 조합
@@ -433,17 +368,12 @@ function sleep(ms: number): Promise<void> {
 function getAppName(stack: string): string {
   const map: Record<string, string> = {
     'nextjs-app': 'web', 'nextjs-pages': 'web', 'react-vite': 'web',
-    'vue-vite': 'web', 'nuxt': 'web', 'sveltekit': 'web', 'angular': 'web',
-    'astro': 'web', 'remix': 'web', 'solid-start': 'web', 'qwik': 'web',
-    'go-gin': 'api', 'go-echo': 'api', 'go-fiber': 'api',
-    'java-spring': 'api', 'kotlin-ktor': 'api', 'dotnet': 'api',
-    'python-fastapi': 'api', 'python-django': 'api', 'python-flask': 'api',
-    'node-express': 'api', 'node-nestjs': 'api', 'node-hono': 'api', 'node-fastify': 'api',
-    'rust-axum': 'api', 'rust-actix': 'api',
+    'vue-vite': 'web', 'nuxt': 'web', 'sveltekit': 'web', 'angular': 'web', 'remix': 'web',
+    'go-gin': 'api', 'go-fiber': 'api', 'java-spring': 'api',
+    'python-fastapi': 'api', 'python-django': 'api',
+    'node-express': 'api', 'node-nestjs': 'api', 'rust-axum': 'api',
     'solidity-hardhat': 'contracts', 'solidity-foundry': 'contracts',
-    'solana-anchor': 'contracts', 'move-sui': 'contracts', 'move-aptos': 'contracts',
-    'ton-tact': 'contracts', 'cosmwasm': 'contracts',
-    'react-native': 'mobile', 'flutter': 'mobile',
+    'solana-anchor': 'contracts', 'move-sui': 'contracts',
   };
   return map[stack] ?? stack;
 }
@@ -497,17 +427,15 @@ async function verifyFiles(projectDir: string, tc: DockerTestCase): Promise<stri
   }
 
   // 에이전트
-  const ad: Record<string, string> = { claude: '.claude', cursor: '.cursor', windsurf: '.windsurf', cline: '.clinerules', copilot: '.github', aider: '.aider', gemini: '.gemini' };
+  const ad: Record<string, string> = { claude: '.claude', gemini: '.gemini', codex: '.codex' };
   if (ad[tc.choices.agent] && !(await fs.pathExists(path.join(projectDir, ad[tc.choices.agent])))) {
     errs.push(`없음: ${ad[tc.choices.agent]}`);
   }
 
   // skills
-  if (tc.choices.agent !== 'aider') {
-    const sd: Record<string, string> = { claude: '.claude/skills', cursor: '.cursor/skills', windsurf: '.windsurf/skills', cline: '.cline/skills', copilot: '.github/skills', gemini: '.gemini/skills' };
-    if (sd[tc.choices.agent] && !(await fs.pathExists(path.join(projectDir, sd[tc.choices.agent])))) {
-      errs.push(`없음: ${sd[tc.choices.agent]}`);
-    }
+  const sd: Record<string, string> = { claude: '.claude/skills', gemini: '.gemini/skills', codex: '.codex/skills' };
+  if (sd[tc.choices.agent] && !(await fs.pathExists(path.join(projectDir, sd[tc.choices.agent])))) {
+    errs.push(`없음: ${sd[tc.choices.agent]}`);
   }
 
   // 모노레포 앱

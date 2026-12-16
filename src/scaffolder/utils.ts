@@ -39,7 +39,6 @@ export function getStackLabel(stack: StackValue): string {
     ...STACKS.frontend.items,
     ...STACKS.backend.items,
     ...STACKS.blockchain.items,
-    // ...STACKS.mobile.items,
   ];
   return all.find((s) => s.value === stack)?.label ?? stack;
 }
@@ -48,7 +47,7 @@ export function getStackLabel(stack: StackValue): string {
  * 모노레포에서 스택을 apps/ 하위 디렉토리명으로 매핑한다.
  *
  * @param stack - 스택 식별자
- * @returns 앱 디렉토리명 (예: 'web', 'api', 'contracts', 'mobile')
+ * @returns 앱 디렉토리명 (예: 'web', 'api', 'contracts')
  *
  * @example
  * ```ts
@@ -66,34 +65,19 @@ export function getAppName(stack: string): string {
     'nuxt': 'web',
     'sveltekit': 'web',
     'angular': 'web',
-    'astro': 'web',
     'remix': 'web',
-    'solid-start': 'web',
-    'qwik': 'web',
     'go-gin': 'api',
-    'go-echo': 'api',
     'go-fiber': 'api',
     'java-spring': 'api',
     'python-fastapi': 'api',
     'python-django': 'api',
-    'python-flask': 'api',
     'node-express': 'api',
     'node-nestjs': 'api',
-    'node-hono': 'api',
-    'node-fastify': 'api',
     'rust-axum': 'api',
-    'rust-actix': 'api',
-    'kotlin-ktor': 'api',
-    'dotnet': 'api',
     'solidity-hardhat': 'contracts',
     'solidity-foundry': 'contracts',
     'solana-anchor': 'contracts',
     'move-sui': 'contracts',
-    'move-aptos': 'contracts',
-    'ton-tact': 'contracts',
-    'cosmwasm': 'contracts',
-    'react-native': 'mobile',
-    'flutter': 'mobile',
   };
   return map[stack] ?? stack;
 }

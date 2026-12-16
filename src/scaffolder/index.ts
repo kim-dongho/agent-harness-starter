@@ -160,10 +160,7 @@ const STACK_NODE_REQUIREMENTS: Record<string, string> = {
   'angular': '22.22.3',
   'nextjs-app': '18.18.0',
   'nextjs-pages': '18.18.0',
-  'astro': '20.0.0',
   'remix': '20.0.0',
-  'qwik': '20.0.0',
-  'solid-start': '20.0.0',
   'sveltekit': '18.0.0',
   'nuxt': '18.0.0',
 };

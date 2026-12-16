@@ -107,32 +107,11 @@ export function getGenerateCommand(config: StackConfig, projectName: string): Ge
         cwd: 'parent',
       };
 
-    case 'astro':
-      return {
-        cmd: 'npm',
-        args: ['create', 'astro@latest', projectName, '--', '--template', 'minimal', '--no-install', '--no-git'],
-        cwd: 'parent',
-      };
-
     case 'remix':
       // Remix v2는 React Router로 통합됨
       return {
         cmd: 'npx',
         args: ['create-react-router@latest', projectName, '--no-install', '--no-git-init'],
-        cwd: 'parent',
-      };
-
-    case 'solid-start':
-      return {
-        cmd: 'npx',
-        args: ['create-solid', projectName, '--solidstart', '--v2', ts ? '--ts' : '--js', '-t', 'basic'],
-        cwd: 'parent',
-      };
-
-    case 'qwik':
-      return {
-        cmd: 'npx',
-        args: ['create-qwik', 'empty', projectName],
         cwd: 'parent',
       };
 
@@ -152,15 +131,8 @@ export function getGenerateCommand(config: StackConfig, projectName: string): Ge
         cwd: 'parent',
       };
 
-    case 'node-hono':
-      return null; // 직접 생성 (CLI가 interactive)
-
-    case 'node-fastify':
-      return null; // 직접 생성 (CLI가 interactive)
-
     // ─── Backend Go ───
     case 'go-gin':
-    case 'go-echo':
     case 'go-fiber':
       return null; // 직접 생성
 
@@ -171,25 +143,11 @@ export function getGenerateCommand(config: StackConfig, projectName: string): Ge
     // ─── Backend Python ───
     case 'python-fastapi':
     case 'python-django':
-    case 'python-flask':
       return null; // 직접 생성
 
     // ─── Backend Rust ───
     case 'rust-axum':
-    case 'rust-actix':
       return null; // 직접 생성
-
-    // ─── Backend Kotlin ───
-    case 'kotlin-ktor':
-      return null; // 직접 생성
-
-    // ─── Backend .NET ───
-    case 'dotnet':
-      return {
-        cmd: 'dotnet',
-        args: ['new', 'webapi', '-n', projectName],
-        cwd: 'parent',
-      };
 
     // ─── Blockchain ───
     case 'solidity-hardhat':
@@ -220,38 +178,6 @@ export function getGenerateCommand(config: StackConfig, projectName: string): Ge
         cwd: 'parent',
       };
 
-    case 'move-aptos':
-      return {
-        cmd: 'aptos',
-        args: ['move', 'init', '--name', projectName],
-        cwd: 'project',
-      };
-
-    case 'ton-tact':
-      return {
-        cmd: 'npm',
-        args: ['create', 'ton@latest', projectName],
-        cwd: 'parent',
-      };
-
-    case 'cosmwasm':
-      return null; // 직접 생성
-
-    // ─── Mobile ───
-    case 'react-native':
-      return {
-        cmd: 'npx',
-        args: ['@react-native-community/cli@latest', 'init', projectName],
-        cwd: 'parent',
-      };
-
-    case 'flutter':
-      return {
-        cmd: 'flutter',
-        args: ['create', projectName],
-        cwd: 'parent',
-      };
-
     default:
       return null;
   }
@@ -267,13 +193,12 @@ export function getGenerateCommand(config: StackConfig, projectName: string): Ge
  */
 export function needsManualSetup(stack: StackValue): boolean {
   return [
-    'node-express', 'node-hono', 'node-fastify',
-    'go-gin', 'go-echo', 'go-fiber',
-    'java-spring', 'python-fastapi', 'python-django', 'python-flask',
-    'rust-axum', 'rust-actix', 'kotlin-ktor', 'dotnet',
-    'angular', 'astro', 'solid-start', 'qwik',
+    'node-express',
+    'go-gin', 'go-fiber',
+    'java-spring', 'python-fastapi', 'python-django',
+    'rust-axum',
+    'angular',
     'solidity-hardhat', 'solidity-foundry',
-    'solana-anchor', 'move-sui', 'move-aptos',
-    'ton-tact', 'cosmwasm',
+    'solana-anchor', 'move-sui',
   ].includes(stack);
 }

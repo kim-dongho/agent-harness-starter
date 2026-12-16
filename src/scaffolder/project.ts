@@ -106,9 +106,9 @@ async function createSingleProject(
   await setupTestFramework(projectDir, config);
   await installSelectedLibraries(projectDir, config);
 
-  // 모바일/블록체인은 build 스크립트가 없으므로 turbo 호환용 빈 스크립트 추가
+  // 블록체인은 build 스크립트가 없으므로 turbo 호환용 빈 스크립트 추가
   const category = getStackCategory(config.stack);
-  if (['mobile', 'blockchain'].includes(category)) {
+  if (category === 'blockchain') {
     const pkgPath = path.join(projectDir, 'package.json');
     if (await fs.pathExists(pkgPath)) {
       const pkg = await fs.readJson(pkgPath);

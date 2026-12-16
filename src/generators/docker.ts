@@ -93,12 +93,6 @@ async function writeDockerfile(dir: string, config: StackConfig): Promise<void> 
     case 'rust':
       content = getRustDockerfile();
       break;
-    case 'kotlin':
-      content = getKotlinDockerfile();
-      break;
-    case 'dotnet':
-      content = getDotnetDockerfile();
-      break;
     default:
       return;
   }
@@ -210,7 +204,7 @@ function getNodeDockerfile(config: StackConfig): string {
   const setup = pmSetup(pm);
   const install = pmInstall(pm);
 
-  const isManual = ['node-express', 'node-hono', 'node-fastify'].includes(config.stack);
+  const isManual = config.stack === 'node-express';
   const isJs = config.language === 'javascript';
 
   if (isManual) {
@@ -266,15 +260,11 @@ CMD ["./server"]
 
 function getPythonDockerfile(config: StackConfig): string {
   const pm = config.pythonPackageManager ?? 'pip';
-  const isFlask = config.stack === 'python-flask';
   const isDjango = config.stack === 'python-django';
-
-  const envLine = isFlask ? 'ENV FLASK_APP=app\n' : '';
 
   const getStartCmd = (useUvRun: boolean) => {
     const prefix = useUvRun ? '"uv", "run", ' : '';
     if (isDjango) return `CMD [${prefix}"python", "manage.py", "runserver", "0.0.0.0:8000"]`;
-    if (isFlask) return `CMD [${prefix}"python", "-m", "flask", "run", "--host=0.0.0.0", "--port=8000"]`;
     return `CMD [${prefix}"uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]`;
   };
 
@@ -291,7 +281,7 @@ RUN uv sync --no-dev || uv sync
 COPY . .
 RUN uv sync --no-dev || uv sync
 
-${envLine}EXPOSE 8000
+EXPOSE 8000
 ${getStartCmd(true)}
 `;
   }
@@ -308,7 +298,7 @@ RUN poetry install --no-interaction || poetry install --no-interaction --no-root
 
 COPY . .
 
-${envLine}EXPOSE 8000
+EXPOSE 8000
 ${getStartCmd(false)}
 `;
   }
@@ -318,11 +308,11 @@ ${getStartCmd(false)}
 WORKDIR /app
 
 COPY requirements.txt* ./
-RUN pip install --no-cache-dir -r requirements.txt || pip install --no-cache-dir flask uvicorn fastapi django
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-${envLine}EXPOSE 8000
+EXPOSE 8000
 ${getStartCmd(false)}
 `;
 }
@@ -386,42 +376,6 @@ CMD ["./server"]
 `;
 }
 
-function getKotlinDockerfile(): string {
-  return `FROM gradle:8-jdk21-alpine AS builder
-WORKDIR /app
-
-COPY *.gradle* ./
-COPY gradle* ./
-COPY src ./src
-RUN gradle build -x test --no-daemon
-RUN cp $(ls build/libs/*.jar | grep -v -- '-plain\.jar$' | head -1) /app/app.jar
-
-FROM eclipse-temurin:21-jre-alpine
-WORKDIR /app
-COPY --from=builder /app/app.jar app.jar
-
-EXPOSE 8080
-CMD ["java", "-jar", "app.jar"]
-`;
-}
-
-function getDotnetDockerfile(): string {
-  return `FROM mcr.microsoft.com/dotnet/sdk:8.0-alpine AS builder
-WORKDIR /app
-
-COPY . .
-RUN dotnet restore
-RUN dotnet publish -c Release -o out
-
-FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine
-WORKDIR /app
-COPY --from=builder /app/out .
-
-EXPOSE 8080
-CMD ["dotnet", "app.dll"]
-`;
-}
-
 // ─── docker-compose.yml ───
 
 async function writeDockerCompose(projectDir: string, stacks: StackConfig[]): Promise<void> {
@@ -429,7 +383,7 @@ async function writeDockerCompose(projectDir: string, stacks: StackConfig[]): Pr
   const isMulti = stacks.length > 1;
 
   /** 컨테이너 내부 포트 (카테고리별 — nginx 정적 FE는 80) */
-  const nginxFrontendStacks = new Set(['react-vite', 'vue-vite', 'astro', 'solid-start', 'qwik']);
+  const nginxFrontendStacks = new Set(['react-vite', 'vue-vite']);
   const containerPortMap: Record<string, number> = {
     frontend: 3000,
     'node-backend': 4000,
@@ -437,13 +391,11 @@ async function writeDockerCompose(projectDir: string, stacks: StackConfig[]): Pr
     python: 8000,
     java: 8080,
     rust: 8080,
-    kotlin: 8080,
-    dotnet: 8080,
   };
 
   /**
    * 모노레포에서 호스트 포트 충돌 방지:
-   * FE=3000, Node BE=4000, Go/Java/Rust/Kotlin/Dotnet=8080, Python=8000
+   * FE=3000, Node BE=4000, Go/Java/Rust=8080, Python=8000
    */
   const hostPortMap: Record<string, number> = {
     frontend: 3000,
@@ -452,8 +404,6 @@ async function writeDockerCompose(projectDir: string, stacks: StackConfig[]): Pr
     python: 8000,
     java: 8080,
     rust: 8080,
-    kotlin: 8080,
-    dotnet: 8080,
   };
 
   const usedHostPorts = new Set<number>();

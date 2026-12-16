@@ -6,23 +6,17 @@
  */
 import type { StackConfig } from '../prompts/types.js';
 
-import { setupNodeExpress, setupNodeHono, setupNodeFastify } from './stacks/node.js';
-import { setupGoGin, setupGoEcho, setupGoFiber } from './stacks/go.js';
+import { setupNodeExpress } from './stacks/node.js';
+import { setupGoGin, setupGoFiber } from './stacks/go.js';
 import { setupJavaSpring } from './stacks/java.js';
-import { setupPythonFastAPI, setupPythonDjango, setupPythonFlask } from './stacks/python.js';
-import { setupRustAxum, setupRustActix } from './stacks/rust.js';
-import { setupKotlinKtor } from './stacks/kotlin.js';
-import { setupDotnet } from './stacks/dotnet.js';
+import { setupPythonFastAPI, setupPythonDjango } from './stacks/python.js';
+import { setupRustAxum } from './stacks/rust.js';
 import { setupAngular } from './stacks/angular.js';
-import { setupAstro, setupSolidStart, setupQwik } from './stacks/frontend.js';
 import {
   setupSolidityHardhat,
   setupSolidityFoundry,
   setupSolanaAnchor,
   setupMoveSui,
-  setupMoveAptos,
-  setupTonTact,
-  setupCosmWasm,
 } from './stacks/blockchain.js';
 
 /**
@@ -38,16 +32,10 @@ export async function manualSetup(projectDir: string, config: StackConfig): Prom
     // Backend — Node
     case 'node-express':
       return await setupNodeExpress(projectDir, config);
-    case 'node-hono':
-      return await setupNodeHono(projectDir, config);
-    case 'node-fastify':
-      return await setupNodeFastify(projectDir, config);
 
     // Backend — Go
     case 'go-gin':
       return await setupGoGin(projectDir, config);
-    case 'go-echo':
-      return await setupGoEcho(projectDir, config);
     case 'go-fiber':
       return await setupGoFiber(projectDir, config);
 
@@ -60,32 +48,14 @@ export async function manualSetup(projectDir: string, config: StackConfig): Prom
       return await setupPythonFastAPI(projectDir, config);
     case 'python-django':
       return await setupPythonDjango(projectDir, config);
-    case 'python-flask':
-      return await setupPythonFlask(projectDir, config);
 
     // Backend — Rust
     case 'rust-axum':
       return await setupRustAxum(projectDir);
-    case 'rust-actix':
-      return await setupRustActix(projectDir);
 
-    // Backend — Kotlin
-    case 'kotlin-ktor':
-      return await setupKotlinKtor(projectDir);
-
-    // Backend — .NET
-    case 'dotnet':
-      return await setupDotnet(projectDir);
-
-    // Frontend — CLI 불안정 스택 fallback
+    // Frontend — CLI fallback
     case 'angular':
       return await setupAngular(projectDir, config);
-    case 'astro':
-      return await setupAstro(projectDir, config);
-    case 'solid-start':
-      return await setupSolidStart(projectDir, config);
-    case 'qwik':
-      return await setupQwik(projectDir, config);
 
     // Blockchain — EVM
     case 'solidity-hardhat':
@@ -93,16 +63,10 @@ export async function manualSetup(projectDir: string, config: StackConfig): Prom
     case 'solidity-foundry':
       return await setupSolidityFoundry(projectDir);
 
-    // Blockchain — Solana / Move / TON / Cosmos
+    // Blockchain — Solana / Move
     case 'solana-anchor':
       return await setupSolanaAnchor(projectDir);
     case 'move-sui':
       return await setupMoveSui(projectDir);
-    case 'move-aptos':
-      return await setupMoveAptos(projectDir);
-    case 'ton-tact':
-      return await setupTonTact(projectDir);
-    case 'cosmwasm':
-      return await setupCosmWasm(projectDir);
   }
 }

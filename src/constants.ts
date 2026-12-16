@@ -51,9 +51,6 @@ export const STACKS = {
       { value: 'sveltekit', label: 'SvelteKit' },
       { value: 'angular', label: 'Angular' },
       { value: 'remix', label: 'Remix' },
-      // { value: 'astro', label: 'Astro' },
-      // { value: 'solid-start', label: 'SolidStart' },
-      // { value: 'qwik', label: 'Qwik City' },
     ],
   },
   backend: {
@@ -67,13 +64,6 @@ export const STACKS = {
       { value: 'node-express', label: 'Node (Express)' },
       { value: 'node-nestjs', label: 'Node (NestJS)' },
       { value: 'rust-axum', label: 'Rust (Axum)' },
-      // { value: 'go-echo', label: 'Go (Echo)' },
-      // { value: 'python-flask', label: 'Python (Flask)' },
-      // { value: 'node-hono', label: 'Node (Hono)' },
-      // { value: 'node-fastify', label: 'Node (Fastify)' },
-      // { value: 'rust-actix', label: 'Rust (Actix)' },
-      // { value: 'kotlin-ktor', label: 'Kotlin (Ktor)' },
-      // { value: 'dotnet', label: 'C# (.NET)' },
     ],
   },
   blockchain: {
@@ -83,18 +73,8 @@ export const STACKS = {
       { value: 'solidity-foundry', label: 'Solidity (Foundry)' },
       { value: 'solana-anchor', label: 'Solana (Anchor)' },
       { value: 'move-sui', label: 'Move (Sui)' },
-      // { value: 'move-aptos', label: 'Move (Aptos)' },
-      // { value: 'ton-tact', label: 'TON (Tact)' },
-      // { value: 'cosmwasm', label: 'CosmWasm (Rust)' },
     ],
   },
-  // mobile: {
-  //   label: 'Mobile',
-  //   items: [
-  //     { value: 'react-native', label: 'React Native' },
-  //     { value: 'flutter', label: 'Flutter' },
-  //   ],
-  // },
 } as const;
 
 /** AI 에이전트 식별자 타입 */
@@ -105,12 +85,7 @@ export type RepoStructure = (typeof REPO_STRUCTURES)[number]['value'];
 export type StackValue =
   | (typeof STACKS.frontend.items)[number]['value']
   | (typeof STACKS.backend.items)[number]['value']
-  | (typeof STACKS.blockchain.items)[number]['value']
-  // 주석처리된 스택 타입 유지 (나중에 활성화 시 사용)
-  | 'astro' | 'solid-start' | 'qwik'
-  | 'go-echo' | 'python-flask' | 'node-hono' | 'node-fastify' | 'rust-actix' | 'kotlin-ktor' | 'dotnet'
-  | 'move-aptos' | 'ton-tact' | 'cosmwasm'
-  | 'react-native' | 'flutter';
+  | (typeof STACKS.blockchain.items)[number]['value'];
 
 /** 프론트엔드 스택 목록 */
 const FRONTEND_STACKS: StackValue[] = [
@@ -135,14 +110,12 @@ const RUST_STACKS: StackValue[] = ['rust-axum'];
 const BLOCKCHAIN_STACKS: StackValue[] = [
   'solidity-hardhat', 'solidity-foundry', 'solana-anchor', 'move-sui',
 ];
-/** 모바일 스택 목록 */
-const MOBILE_STACKS: StackValue[] = ['react-native', 'flutter'];
 
 /**
  * 스택 카테고리를 판별한다.
  *
  * @param stack - 스택 식별자 (예: 'nextjs-app', 'go-gin')
- * @returns 스택 카테고리 ('frontend' | 'node-backend' | 'go' | 'python' | 'java' | 'blockchain' | 'mobile' | 'unknown')
+ * @returns 스택 카테고리 ('frontend' | 'node-backend' | 'go' | 'python' | 'java' | 'rust' | 'blockchain' | 'unknown')
  *
  * @example
  * ```ts
@@ -157,10 +130,7 @@ export function getStackCategory(stack: StackValue) {
   if (PYTHON_STACKS.includes(stack)) return 'python';
   if (JAVA_STACKS.includes(stack)) return 'java';
   if (RUST_STACKS.includes(stack)) return 'rust';
-  if (['kotlin-ktor'].includes(stack)) return 'kotlin';
-  if (['dotnet'].includes(stack)) return 'dotnet';
   if (BLOCKCHAIN_STACKS.includes(stack)) return 'blockchain';
-  if (['react-native', 'flutter'].includes(stack)) return 'mobile';
   return 'unknown';
 }
 
@@ -309,22 +279,6 @@ export const RUST_ORMS = [
   { value: 'none', label: 'None' },
 ] as const;
 
-// ─── Backend Kotlin 옵션 ───
-
-/** Kotlin 빌드 도구 옵션 */
-export const KOTLIN_BUILD_TOOLS = [
-  { value: 'gradle-kotlin', label: 'Gradle (Kotlin DSL)' },
-] as const;
-
-// ─── Backend .NET 옵션 ───
-
-/** .NET ORM 옵션 */
-export const DOTNET_ORMS = [
-  { value: 'ef-core', label: 'Entity Framework Core' },
-  { value: 'dapper', label: 'Dapper' },
-  { value: 'none', label: 'None' },
-] as const;
-
 // ─── 공통 DB ───
 
 /** 지원하는 데이터베이스 옵션 */
@@ -383,26 +337,6 @@ export const BLOCKCHAIN_NETWORKS: Record<string, { value: string; label: string 
   ],
 };
 
-// ─── Mobile 옵션 ───
-
-/** 모바일 상태관리 라이브러리 옵션 */
-export const MOBILE_STATE_MANAGEMENT = [
-  { value: 'riverpod', label: 'Riverpod', hint: 'Flutter' },
-  { value: 'bloc', label: 'Bloc', hint: 'Flutter' },
-  { value: 'provider', label: 'Provider', hint: 'Flutter' },
-  { value: 'redux', label: 'Redux', hint: 'React Native' },
-  { value: 'zustand-rn', label: 'Zustand', hint: 'React Native' },
-  { value: 'none', label: 'None' },
-] as const;
-
-/** 모바일 네비게이션 라이브러리 옵션 */
-export const MOBILE_NAVIGATION = [
-  { value: 'go-router', label: 'GoRouter', hint: 'Flutter' },
-  { value: 'auto-route', label: 'AutoRoute', hint: 'Flutter' },
-  { value: 'react-navigation', label: 'React Navigation', hint: 'React Native' },
-  { value: 'expo-router', label: 'Expo Router', hint: 'React Native' },
-] as const;
-
 // ─── 아키텍처 ───
 
 /** 프론트엔드 아키텍처 옵션 */
@@ -419,13 +353,6 @@ export const BE_ARCHITECTURES = [
   { value: 'clean', label: 'Clean Architecture (Hexagonal)' },
   { value: 'ddd', label: 'Domain-Driven Design (DDD)' },
   { value: 'modular', label: 'Modular (도메인별 모듈 분리)' },
-] as const;
-
-/** 모바일 아키텍처 옵션 */
-export const MOBILE_ARCHITECTURES = [
-  { value: 'clean-mobile', label: 'Clean Architecture' },
-  { value: 'mvvm', label: 'MVVM' },
-  { value: 'feature-first', label: 'Feature-First' },
 ] as const;
 
 // ─── 스택 → 에이전트 룰 폴더 매핑 ───
@@ -447,7 +374,7 @@ export function getStackRuleDirs(stack: StackValue): string[] {
 
   if (['nextjs-app', 'nextjs-pages'].includes(stack)) {
     dirs.push('react', 'nextjs', 'general-ts');
-  } else if (['react-vite', 'react-native'].includes(stack)) {
+  } else if (stack === 'react-vite') {
     dirs.push('react', 'general-ts');
   } else if (['vue-vite', 'nuxt'].includes(stack)) {
     dirs.push('vue', 'general-ts');
@@ -455,34 +382,24 @@ export function getStackRuleDirs(stack: StackValue): string[] {
     dirs.push('svelte', 'general-ts');
   } else if (stack === 'angular') {
     dirs.push('angular', 'general-ts');
-  } else if (['astro', 'remix', 'solid-start', 'qwik'].includes(stack)) {
+  } else if (stack === 'remix') {
     dirs.push('general-ts');
-  } else if (['go-gin', 'go-echo', 'go-fiber'].includes(stack)) {
+  } else if (['go-gin', 'go-fiber'].includes(stack)) {
     dirs.push('go');
   } else if (stack === 'java-spring') {
     dirs.push('java');
-  } else if (['python-fastapi', 'python-django', 'python-flask'].includes(stack)) {
+  } else if (['python-fastapi', 'python-django'].includes(stack)) {
     dirs.push('python');
-  } else if (['node-express', 'node-nestjs', 'node-hono', 'node-fastify'].includes(stack)) {
+  } else if (['node-express', 'node-nestjs'].includes(stack)) {
     dirs.push('general-ts');
-  } else if (['rust-axum', 'rust-actix'].includes(stack)) {
+  } else if (stack === 'rust-axum') {
     dirs.push('rust');
-  } else if (stack === 'kotlin-ktor') {
-    dirs.push('kotlin');
-  } else if (stack === 'dotnet') {
-    dirs.push('dotnet');
   } else if (['solidity-hardhat', 'solidity-foundry'].includes(stack)) {
     dirs.push('solidity');
   } else if (stack === 'solana-anchor') {
     dirs.push('solana');
-  } else if (['move-sui', 'move-aptos'].includes(stack)) {
+  } else if (stack === 'move-sui') {
     dirs.push('move');
-  } else if (stack === 'ton-tact') {
-    dirs.push('ton');
-  } else if (stack === 'cosmwasm') {
-    dirs.push('cosmwasm');
-  } else if (stack === 'flutter') {
-    dirs.push('flutter');
   }
 
   return dirs;

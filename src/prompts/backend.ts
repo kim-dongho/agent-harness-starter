@@ -18,8 +18,6 @@ import {
   JAVA_BUILD_TOOLS,
   JAVA_ORMS,
   RUST_ORMS,
-  KOTLIN_BUILD_TOOLS,
-  DOTNET_ORMS,
   DATABASES,
   API_STYLES,
   API_DOCS,
@@ -282,86 +280,6 @@ export async function promptRust(choices: UserChoices): Promise<UserChoices | nu
   const orm = await p.select({
     message: 'ORM을 선택하세요',
     options: RUST_ORMS.map((o) => ({ value: o.value, label: o.label })),
-  });
-  if (cancelled(orm)) return null;
-  choices.orm = orm as string;
-
-  const database = await p.select({
-    message: 'DB를 선택하세요',
-    options: DATABASES.map((d) => ({ value: d.value, label: d.label })),
-  });
-  if (cancelled(database)) return null;
-  choices.database = database as string;
-
-  const apiStyle = await p.select({
-    message: 'API 스타일을 선택하세요',
-    options: API_STYLES.map((a) => ({ value: a.value, label: a.label })),
-  });
-  if (cancelled(apiStyle)) return null;
-  choices.apiStyle = apiStyle as string;
-
-  if (!(await promptApiDocs(choices))) return null;
-
-  return choices;
-}
-
-/**
- * Kotlin 백엔드 스택 세부 옵션을 프롬프트로 수집한다.
- *
- * @param choices - 기존 선택 결과
- * @returns 세부 옵션이 추가된 선택 결과 또는 취소 시 null
- */
-export async function promptKotlin(choices: UserChoices): Promise<UserChoices | null> {
-  const architecture = await p.select({
-    message: '아키텍처를 선택하세요',
-    options: BE_ARCHITECTURES.map((a) => ({ value: a.value, label: a.label })),
-  });
-  if (cancelled(architecture)) return null;
-  choices.architecture = architecture as string;
-
-  const buildTool = await p.select({
-    message: '빌드 도구를 선택하세요',
-    options: KOTLIN_BUILD_TOOLS.map((b) => ({ value: b.value, label: b.label })),
-  });
-  if (cancelled(buildTool)) return null;
-  choices.buildTool = buildTool as string;
-
-  const database = await p.select({
-    message: 'DB를 선택하세요',
-    options: DATABASES.map((d) => ({ value: d.value, label: d.label })),
-  });
-  if (cancelled(database)) return null;
-  choices.database = database as string;
-
-  const apiStyle = await p.select({
-    message: 'API 스타일을 선택하세요',
-    options: API_STYLES.map((a) => ({ value: a.value, label: a.label })),
-  });
-  if (cancelled(apiStyle)) return null;
-  choices.apiStyle = apiStyle as string;
-
-  if (!(await promptApiDocs(choices))) return null;
-
-  return choices;
-}
-
-/**
- * .NET 백엔드 스택 세부 옵션을 프롬프트로 수집한다.
- *
- * @param choices - 기존 선택 결과
- * @returns 세부 옵션이 추가된 선택 결과 또는 취소 시 null
- */
-export async function promptDotnet(choices: UserChoices): Promise<UserChoices | null> {
-  const architecture = await p.select({
-    message: '아키텍처를 선택하세요',
-    options: BE_ARCHITECTURES.map((a) => ({ value: a.value, label: a.label })),
-  });
-  if (cancelled(architecture)) return null;
-  choices.architecture = architecture as string;
-
-  const orm = await p.select({
-    message: 'ORM을 선택하세요',
-    options: DOTNET_ORMS.map((o) => ({ value: o.value, label: o.label })),
   });
   if (cancelled(orm)) return null;
   choices.orm = orm as string;

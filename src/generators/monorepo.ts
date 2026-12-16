@@ -21,7 +21,7 @@ export async function setupMonorepoSharedPackages(
 ): Promise<void> {
   const stacks = choices.stacks ?? [];
   const hasJsTs = stacks.some((s) =>
-    !['go-gin', 'go-echo', 'java-spring', 'python-fastapi', 'python-django', 'flutter'].includes(s.stack)
+    !['go-gin', 'go-fiber', 'java-spring', 'python-fastapi', 'python-django', 'rust-axum', 'solidity-foundry', 'solana-anchor', 'move-sui'].includes(s.stack)
   );
 
   if (!hasJsTs) return;

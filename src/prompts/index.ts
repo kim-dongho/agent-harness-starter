@@ -9,9 +9,8 @@ import { getStackCategory } from '../constants.js';
 import { getStackLabel } from '../scaffolder/utils.js';
 import { promptCommon } from './common.js';
 import { promptFrontend } from './frontend.js';
-import { promptNodeBackend, promptGo, promptPython, promptJava, promptRust, promptKotlin, promptDotnet } from './backend.js';
+import { promptNodeBackend, promptGo, promptPython, promptJava, promptRust } from './backend.js';
 import { promptBlockchain } from './blockchain.js';
-import { promptMobile } from './mobile.js';
 import type { UserChoices, StackConfig } from './types.js';
 
 export type { UserChoices, StackConfig } from './types.js';
@@ -85,14 +84,8 @@ async function promptStackOptions(choices: UserChoices): Promise<UserChoices | n
       return await promptJava(choices);
     case 'rust':
       return await promptRust(choices);
-    case 'kotlin':
-      return await promptKotlin(choices);
-    case 'dotnet':
-      return await promptDotnet(choices);
     case 'blockchain':
       return await promptBlockchain(choices);
-    case 'mobile':
-      return await promptMobile(choices);
     default:
       return choices;
   }

@@ -18,13 +18,9 @@ function getStackPaths(dir: string): string[] | null {
     java: ['**/*.java'],
     python: ['**/*.py'],
     rust: ['**/*.rs'],
-    kotlin: ['**/*.kt'],
-    dotnet: ['**/*.cs'],
     solidity: ['**/*.sol'],
     solana: ['**/*.rs', '**/programs/**/*'],
     move: ['**/*.move'],
-    ton: ['**/*.tact'],
-    cosmwasm: ['**/*.rs'],
     'general-ts': ['**/*.{ts,tsx,js,jsx}'],
   };
   return map[dir] ?? null;

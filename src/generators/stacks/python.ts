@@ -124,34 +124,6 @@ application = get_wsgi_application()
   await fs.writeFile(path.join(dir, '.gitignore'), '__pycache__/\n*.pyc\n.venv/\n.env\ndb.sqlite3\n');
 }
 
-/**
- * Python Flask 프로젝트 보일러플레이트를 생성한다.
- *
- * app/ 디렉토리, __init__.py(Flask app factory), 패키지 매니저별 의존성 파일을 생성한다.
- *
- * @param dir - 프로젝트 디렉토리 절대 경로
- * @param config - 스택 설정 옵션 (pythonPackageManager 필드 사용)
- */
-export async function setupPythonFlask(dir: string, config: StackConfig): Promise<void> {
-  await fs.ensureDir(path.join(dir, 'app'));
-
-  await fs.writeFile(path.join(dir, 'app/__init__.py'), `from flask import Flask
-
-
-def create_app() -> Flask:
-    app = Flask(__name__)
-
-    @app.get("/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok"}
-
-    return app
-`);
-
-  await writePythonDeps(dir, config, ['flask>=3.1.0'], ['pytest>=8.0.0']);
-  await fs.writeFile(path.join(dir, '.gitignore'), '__pycache__/\n*.pyc\n.venv/\n.env\n');
-}
-
 async function writePythonDeps(dir: string, config: StackConfig, deps: string[], devDeps: string[]): Promise<void> {
   const name = path.basename(dir);
 

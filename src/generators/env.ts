@@ -83,7 +83,7 @@ function getEnvForStack(config: StackConfig): string[] {
   }
 
   // Backend — 공통
-  if (['node-backend', 'go', 'python', 'java', 'rust', 'kotlin', 'dotnet'].includes(category)) {
+  if (['node-backend', 'go', 'python', 'java', 'rust'].includes(category)) {
     lines.push('PORT=8080');
 
     // DB
@@ -126,14 +126,8 @@ function getEnvForStack(config: StackConfig): string[] {
     if (config.stack === 'solana-anchor') {
       lines.push('SOLANA_RPC_URL=https://api.devnet.solana.com');
       lines.push('ANCHOR_WALLET=~/.config/solana/id.json');
-    } else if (['move-sui', 'move-aptos'].includes(config.stack)) {
-      lines.push(`${config.stack === 'move-sui' ? 'SUI' : 'APTOS'}_RPC_URL=https://fullnode.devnet.${config.stack === 'move-sui' ? 'sui' : 'aptoslabs'}.io`);
-    } else if (config.stack === 'ton-tact') {
-      lines.push('TON_API_KEY=');
-      lines.push('TON_NETWORK=testnet');
-    } else if (config.stack === 'cosmwasm') {
-      lines.push('CHAIN_RPC_URL=');
-      lines.push('CHAIN_ID=');
+    } else if (config.stack === 'move-sui') {
+      lines.push('SUI_RPC_URL=https://fullnode.devnet.sui.io');
     }
   }
 

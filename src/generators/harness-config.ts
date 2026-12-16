@@ -16,14 +16,12 @@ function toFramework(stack: string): string {
     'nextjs-app': 'nextjs', 'nextjs-pages': 'nextjs',
     'react-vite': 'vite-react', 'vue-vite': 'vite-vue',
     'nuxt': 'nuxt', 'sveltekit': 'svelte', 'remix': 'remix',
-    'angular': 'angular', 'astro': 'astro',
-    'node-express': 'express', 'node-nestjs': 'nest', 'node-fastify': 'fastify',
-    'node-hono': 'hono',
-    'go-gin': 'gin', 'go-fiber': 'fiber', 'go-echo': 'echo',
+    'angular': 'angular',
+    'node-express': 'express', 'node-nestjs': 'nest',
+    'go-gin': 'gin', 'go-fiber': 'fiber',
     'java-spring': 'spring',
-    'python-fastapi': 'fastapi', 'python-django': 'django', 'python-flask': 'flask',
-    'rust-axum': 'axum', 'rust-actix': 'actix',
-    'kotlin-ktor': 'ktor', 'dotnet': 'dotnet',
+    'python-fastapi': 'fastapi', 'python-django': 'django',
+    'rust-axum': 'axum',
     'solidity-hardhat': 'hardhat', 'solidity-foundry': 'foundry',
     'solana-anchor': 'anchor', 'move-sui': 'sui',
   };
@@ -35,7 +33,6 @@ function toArchStyle(arch?: string): string {
   const map: Record<string, string> = {
     'fsd': 'fsd', 'atomic': 'atomic', 'colocation': 'colocation', 'flat': 'flat',
     'layered': 'layered', 'clean': 'clean', 'ddd': 'ddd', 'modular': 'modular',
-    'clean-mobile': 'clean', 'mvvm': 'mvvm', 'feature-first': 'feature-first',
   };
   return map[arch ?? ''] ?? 'modular';
 }
@@ -70,8 +67,6 @@ function getForbiddenImports(arch?: string): Record<string, string[]> {
 function toAdapter(agent: string): string {
   const map: Record<string, string> = {
     'claude': 'claude', 'gemini': 'gemini', 'codex': 'codex',
-    'cursor': 'cursor', 'windsurf': 'windsurf', 'cline': 'cline',
-    'copilot': 'copilot', 'aider': 'aider',
   };
   return map[agent] ?? agent;
 }
@@ -80,12 +75,10 @@ function toAdapter(agent: string): string {
 function getDefaultTestRunner(config: { stack: string; testFramework?: string }): string {
   if (config.testFramework) return config.testFramework;
   const defaults: Record<string, string> = {
-    'go-gin': 'go test', 'go-fiber': 'go test', 'go-echo': 'go test',
-    'python-fastapi': 'pytest', 'python-django': 'pytest', 'python-flask': 'pytest',
+    'go-gin': 'go test', 'go-fiber': 'go test',
+    'python-fastapi': 'pytest', 'python-django': 'pytest',
     'java-spring': 'junit',
-    'rust-axum': 'cargo test', 'rust-actix': 'cargo test',
-    'kotlin-ktor': 'junit',
-    'dotnet': 'dotnet test',
+    'rust-axum': 'cargo test',
     'solidity-hardhat': 'hardhat test', 'solidity-foundry': 'forge test',
     'solana-anchor': 'anchor test',
     'move-sui': 'sui move test',

@@ -51,28 +51,28 @@ const FRONTEND_TESTS: TestCase[] = [
     name: 'react-vite',
     category: 'frontend',
     choices: {
-      projectName: 'test-react', agent: 'cursor', repoStructure: 'polyrepo',
+      projectName: 'test-react', agent: 'gemini', repoStructure: 'polyrepo',
       stack: 'react-vite', language: 'typescript', architecture: 'atomic',
       packageManager: 'npm', linter: 'biome', namingConvention: 'PascalCase',
       style: 'tailwind', stateManagement: 'zustand', testFramework: 'jest',
       formLibrary: 'none', i18n: 'none',
       graphify: false, docker: false, autoInstall: false,
     },
-    expectedFiles: ['package.json', '.cursor/rules', '.cursor/skills', 'jest.config.ts'],
+    expectedFiles: ['package.json', 'GEMINI.md', '.gemini/rules', '.gemini/skills', 'jest.config.ts'],
     expectedDeps: ['zustand'],
   },
   {
     name: 'vue-vite',
     category: 'frontend',
     choices: {
-      projectName: 'test-vue', agent: 'windsurf', repoStructure: 'polyrepo',
+      projectName: 'test-vue', agent: 'codex', repoStructure: 'polyrepo',
       stack: 'vue-vite', language: 'typescript', architecture: 'colocation',
       packageManager: 'npm', linter: 'eslint-prettier', namingConvention: 'kebab-case',
       style: 'css-module', stateManagement: 'pinia', testFramework: 'vitest',
       formLibrary: 'vee-validate', i18n: 'vue-i18n',
       graphify: false, docker: false, autoInstall: false,
     },
-    expectedFiles: ['package.json', '.windsurf/rules', '.windsurf/skills'],
+    expectedFiles: ['package.json', 'AGENTS.md', '.codex/rules', '.codex/skills'],
     expectedDeps: ['pinia', 'vee-validate', 'vue-i18n'],
   },
 ];
@@ -107,7 +107,7 @@ const BACKEND_TESTS: TestCase[] = [
     name: 'python-fastapi',
     category: 'backend',
     choices: {
-      projectName: 'test-fastapi', agent: 'cline', repoStructure: 'polyrepo',
+      projectName: 'test-fastapi', agent: 'gemini', repoStructure: 'polyrepo',
       stack: 'python-fastapi', architecture: 'modular', pythonPackageManager: 'uv',
       orm: 'sqlalchemy', database: 'postgresql', apiStyle: 'rest', apiDocs: 'scalar',
       graphify: false, docker: true, autoInstall: false,
@@ -118,7 +118,7 @@ const BACKEND_TESTS: TestCase[] = [
     name: 'java-spring',
     category: 'backend',
     choices: {
-      projectName: 'test-spring', agent: 'copilot', repoStructure: 'polyrepo',
+      projectName: 'test-spring', agent: 'codex', repoStructure: 'polyrepo',
       stack: 'java-spring', architecture: 'layered', buildTool: 'gradle',
       database: 'postgresql', apiStyle: 'rest', apiDocs: 'swagger',
       graphify: false, docker: true, autoInstall: false,
@@ -168,16 +168,6 @@ const BLOCKCHAIN_TESTS: TestCase[] = [
       graphify: false, docker: false, autoInstall: false,
     },
     expectedFiles: ['Move.toml'],
-  },
-  {
-    name: 'ton-tact',
-    category: 'blockchain',
-    choices: {
-      projectName: 'test-ton', agent: 'claude', repoStructure: 'polyrepo',
-      stack: 'ton-tact', network: 'other',
-      graphify: false, docker: false, autoInstall: false,
-    },
-    expectedFiles: ['package.json', 'contracts/counter.tact', 'tact.config.json'],
   },
 ];
 
@@ -276,8 +266,7 @@ async function runTest(testCase: TestCase): Promise<TestResult> {
 
     // 3. 에이전트 룰 존재 확인
     const agentDirs: Record<string, string> = {
-      claude: '.claude', cursor: '.cursor', windsurf: '.windsurf',
-      cline: '.clinerules', copilot: '.github', aider: '.aider', gemini: '.gemini',
+      claude: '.claude', gemini: '.gemini', codex: '.codex',
     };
     const agentDir = agentDirs[testCase.choices.agent];
     if (agentDir && !(await fs.pathExists(path.join(projectDir, agentDir)))) {
@@ -316,16 +305,13 @@ async function runTest(testCase: TestCase): Promise<TestResult> {
       }
     }
 
-    // 7. skills 존재 확인 (aider 제외)
-    if (testCase.choices.agent !== 'aider') {
-      const skillsDirs: Record<string, string> = {
-        claude: '.claude/skills', cursor: '.cursor/skills', windsurf: '.windsurf/skills',
-        cline: '.cline/skills', copilot: '.github/skills', gemini: '.gemini/skills',
-      };
-      const skillsDir = skillsDirs[testCase.choices.agent];
-      if (skillsDir && !(await fs.pathExists(path.join(projectDir, skillsDir)))) {
-        errors.push(`skills 디렉토리 없음: ${skillsDir}`);
-      }
+    // 7. skills 존재 확인
+    const skillsDirs: Record<string, string> = {
+      claude: '.claude/skills', gemini: '.gemini/skills', codex: '.codex/skills',
+    };
+    const skillsDir = skillsDirs[testCase.choices.agent];
+    if (skillsDir && !(await fs.pathExists(path.join(projectDir, skillsDir)))) {
+      errors.push(`skills 디렉토리 없음: ${skillsDir}`);
     }
 
     // 8. Docker 파일 확인 (docker: true인 경우)

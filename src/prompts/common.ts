@@ -217,11 +217,11 @@ async function promptMonorepoStacks(
 
   // JS/TS 스택이 하나라도 있으면 공통 옵션을 루트에서 물어봄
   const NON_JS_STACKS = [
-    'go-gin', 'go-echo', 'go-fiber',
-    'java-spring', 'kotlin-ktor',
-    'python-fastapi', 'python-django', 'python-flask',
-    'rust-axum', 'rust-actix',
-    'dotnet', 'flutter',
+    'go-gin', 'go-fiber',
+    'java-spring',
+    'python-fastapi', 'python-django',
+    'rust-axum',
+    'solidity-foundry', 'solana-anchor', 'move-sui',
   ];
   const hasJsTs = stacks.some((s) => !NON_JS_STACKS.includes(s));
 
