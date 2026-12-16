@@ -1,6 +1,6 @@
 {
   "name": "agent-harness-starter",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Scaffold projects with AI agent rules",
   "type": "module",
   "bin": {
@@ -12,7 +12,7 @@
     "templates"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\" && tsc",
     "typecheck": "tsc --noEmit",
     "dev": "tsx src/cli.ts",
     "prepublishOnly": "npm run build",
