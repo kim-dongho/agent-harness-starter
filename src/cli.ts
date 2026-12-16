@@ -7,18 +7,22 @@
  *   npx agent-harness-starter [project-name]  — 새 프로젝트 생성
  *   npx agent-harness-starter init             — 기존 프로젝트에 하네스 세팅
  */
+import { createRequire } from 'node:module';
 import { Command } from 'commander';
 import { runPrompts } from './prompts/index.js';
 import { scaffold } from './scaffolder/index.js';
 import { initHarness } from './commands/init.js';
 import { showMetrics } from './commands/metrics.js';
 
+const require = createRequire(import.meta.url);
+const pkg = require('../package.json') as { version: string };
+
 const program = new Command();
 
 program
   .name('agent-harness-starter')
   .description('프로젝트 스캐폴더 + AI 에이전트 하네스')
-  .version('0.1.0');
+  .version(pkg.version);
 
 // 기본 명령어: 새 프로젝트 생성
 program

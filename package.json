@@ -13,19 +13,23 @@
   ],
   "scripts": {
     "build": "tsc",
+    "typecheck": "tsc --noEmit",
     "dev": "tsx src/cli.ts",
+    "prepublishOnly": "npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:stacks": "tsx scripts/test-stacks.ts",
-    "test:frontend": "tsx scripts/test-stacks.ts frontend",
-    "test:backend": "tsx scripts/test-stacks.ts backend",
-    "test:blockchain": "tsx scripts/test-stacks.ts blockchain",
-    "test:monorepo": "tsx scripts/test-stacks.ts monorepo",
-    "test:clean": "tsx scripts/test-stacks.ts --clean",
-    "test:docker": "tsx scripts/test-docker.ts",
-    "test:docker:clean": "tsx scripts/test-docker.ts --clean",
-    "publish:github": "npm run build && npm publish",
-    "semantic-release": "semantic-release"
+    "test:stacks": "tsx tests/e2e/test-stacks.ts",
+    "test:frontend": "tsx tests/e2e/test-stacks.ts frontend",
+    "test:backend": "tsx tests/e2e/test-stacks.ts backend",
+    "test:blockchain": "tsx tests/e2e/test-stacks.ts blockchain",
+    "test:monorepo": "tsx tests/e2e/test-stacks.ts monorepo",
+    "test:clean": "tsx tests/e2e/test-stacks.ts --clean",
+    "test:docker": "tsx tests/e2e/test-docker.ts",
+    "test:docker:clean": "tsx tests/e2e/test-docker.ts --clean",
+    "publish:npm": "npm run build && npm publish"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   },
   "keywords": [
     "cli",
