@@ -65,7 +65,7 @@ $ npx agent-harness-starter@latest init
 ### Check metrics
 
 ```bash
-npx agent-harness-starter@latest metrics
+npx agent-harness-starter@latest metrics [--days 7] [--json]
 ```
 
 ---
@@ -77,11 +77,12 @@ Running without arguments launches the scaffolder with an interactive prompt.
 ```
 1. Project name
 2. AI agent (Claude Code / Gemini CLI / Codex CLI)
-3. Issue tracker (Jira / None)
-4. Repo structure (Monorepo Turborepo / Polyrepo)
-5. Stack selection (Category → Stack, multiple for monorepo)
-6. Stack-specific options (architecture, linter, test, etc.)
-7. Docker / Graphify / Install dependencies (Y/N)
+3. Graphify / Docker / Install dependencies (Y/N)
+4. Git platform (GitHub / GitLab)
+5. Issue tracker (GitHub Issues / Jira / None)
+6. Repo structure (Monorepo Turborepo / Polyrepo)
+7. Stack selection (Category → Stack, multiple for monorepo)
+8. Stack-specific options (architecture, linter, test, etc.)
 ```
 
 ---
@@ -107,8 +108,8 @@ Solidity (Hardhat) · Solidity (Foundry) · Solana (Anchor) · Move (Sui)
 | Languages | package.json, go.mod, Cargo.toml, pyproject.toml, pom.xml, Move.toml, foundry.toml |
 | Frameworks | Matching deps (next/fiber/fastapi, etc.) |
 | Linters | eslint, biome, golangci-lint, ruff |
-| Package managers | Lock file based (npm/pnpm/yarn/bun) + go/cargo/pip/poetry/maven/gradle/forge/sui |
-| Architecture | src/ directory structure (FSD/Clean/Modular) |
+| Package managers | Lock file based (npm/pnpm/yarn/bun) + go/cargo/uv/poetry/pip/maven/gradle/forge/sui |
+| Architecture | src/ directory structure (FSD/Clean/Layered/Modular) |
 | Monorepo | pnpm-workspace.yaml, npm workspaces → scans all sub-packages |
 
 ---
@@ -147,16 +148,16 @@ npx agent-harness-starter@latest init  # Second: Gemini
 
 Two tracks available.
 
-### Issue-based (Jira + Figma)
+### Issue-based (GitHub Issues / Jira + Figma)
 
 ```
 /start <issue-id> → Issue lookup → Figma analysis → Implementation plan → Code
-/done              → Quality gate → Commit → MR creation
+/done              → Quality gate → Commit → PR/MR creation
 ```
 
 `/start` performs everything from issue lookup to implementation plan:
 
-1. **Issue lookup** (`/fetch-issue`) — Fetch title/description/type via Jira API
+1. **Issue lookup** (`/fetch-issue`) — Fetch title/description/type via GitHub CLI (`gh`) or Jira API
 2. **Ticket validation** — Check required fields (acceptance criteria, Figma links, etc.)
 3. **Figma analysis** (`/figma`) — Read wireframes + design via MCP
 4. **Branch creation** (`/branch`) — Auto prefix based on issue type (`feature/`, `fix/`, etc.)
@@ -179,7 +180,7 @@ Two tracks available.
 | 4 | — | Check for unintended file changes |
 | 5 | — | Exclude unnecessary files (.env, etc.) |
 
-All 5 gates pass → `/commit` → `/create-mr` → Auto MR creation
+All 5 gates pass → `/commit` → `/create-mr` → Auto PR / MR creation
 
 ### Individual Skills
 
@@ -187,14 +188,16 @@ Each pipeline step can be used independently.
 
 | Skill | Role |
 |-------|------|
-| `/fetch-issue <id>` | Jira issue lookup |
+| `/fetch-issue <id>` | GitHub / Jira issue lookup |
 | `/branch <id>` | Issue-based branch creation |
 | `/figma <URL>` | Figma design analysis (built-in token-saving strategy) |
 | `/lint` | lint + type-check |
 | `/test` | Test + 3x self-heal loop |
 | `/commit` | Staged-based commit (auto-extracts issue ID from branch) |
-| `/create-mr` | push + MR creation |
-| `/code-review` | Code review |
+| `/create-mr` | push + GitHub PR / GitLab MR creation |
+| `/code-review` | 3-perspective parallel code review |
+| `/learn` | Record/manage learned rules |
+| `/security-audit` | Blockchain smart contract security audit (blockchain stacks) |
 | `/metrics` | Harness metrics |
 
 ### External Service Integration
@@ -203,7 +206,8 @@ Configure in `.env` at project root (see `.env.example`).
 
 | Service | Environment Variables | Purpose |
 |---------|----------------------|---------|
-| Jira Cloud | `JIRA_BASE_URL`, `JIRA_USER_EMAIL`, `JIRA_API_TOKEN` | `/start` issue lookup + status change |
+| GitHub | `gh auth login` (or `GITHUB_TOKEN`) | `/start` issue lookup & `/done` PR creation |
+| Jira Cloud | `JIRA_BASE_URL`, `JIRA_USER_EMAIL`, `JIRA_API_TOKEN` | `/start` issue lookup + dynamic status transition |
 | GitLab | `GITLAB_URL`, `GITLAB_TOKEN` | `/done` MR creation |
 | GitLab project | `GITLAB_PROJECT_ID` (optional) | Auto-detected from git remote, fallback |
 | Figma | MCP integration | `/start` wireframe/design analysis |
@@ -219,10 +223,11 @@ All agents use the same hook scripts. Only the config file format differs per ag
 | Hook | Timing | Action |
 |------|--------|--------|
 | **scope-guard** | Before file edit | Block edits outside allowed scopes |
-| **scaffold-guard** | Before file creation | File naming validation |
+| **scaffold-guard** | Before file creation | Scaffolder guidance (`/generate`) & file naming validation |
 | **post-write** | After file edit | lint + type-check + blockchain security + instant learning |
 | **session-init** | Session start | Inject project context + metrics summary |
 | **stop-review** | Session end | Build + test + scope verification |
+| **learnings-recorder** | Session end | Convert `errors.log` entries into `learnings.json` |
 
 ### Blockchain Security Checks (post-write)
 
@@ -266,7 +271,7 @@ Measures harness effectiveness.
 **Detailed via CLI:**
 
 ```bash
-npx agent-harness-starter@latest metrics
+npx agent-harness-starter@latest metrics [--days 7] [--json]
 ```
 
 ```
@@ -298,8 +303,9 @@ first-pass success:     18/28 (64%)
 ```
 my-project/
 ├── harness.config.json          # Harness config (single source of truth)
-├── .env.example                 # Environment variable template (Jira, GitLab, etc.)
+├── .env.example                 # Environment variable template (GitHub/GitLab/Jira)
 ├── .claude/                     # When Claude Code is selected
+│   ├── CLAUDE.md                #   Project instructions
 │   ├── settings.json            #   Hook registration
 │   ├── hooks/                   #   Hook scripts
 │   ├── rules/                   #   Rule files
@@ -307,7 +313,16 @@ my-project/
 ├── .gemini/                     # When Gemini CLI is selected
 │   ├── settings.json
 │   ├── hooks/
-│   └── rules/
+│   ├── agents/
+│   ├── commands/
+│   ├── rules/
+│   └── skills/
+├── .codex/                      # When Codex CLI is selected
+│   ├── hooks.json
+│   ├── hooks/
+│   ├── agents/
+│   ├── rules/
+│   └── skills/
 ├── .harness/                    # Runtime state (gitignored)
 │   ├── metrics.jsonl            #   Metric event log
 │   ├── learnings.json           #   Auto-learned rules
@@ -315,9 +330,11 @@ my-project/
 ├── docs/features/               # SDLC artifacts
 │   └── <feature>/
 │       ├── plan.json            #   /plan output
+│       ├── glossary.json        #   /analyze output
 │       ├── spec.md              #   /analyze output
 │       └── design.md            #   /design output
-└── GEMINI.md                    # Gemini rule file (root)
+├── GEMINI.md                    # Gemini rule file (root, when Gemini selected)
+└── AGENTS.md                    # Codex rule file (root, when Codex selected)
 ```
 
 ---
@@ -340,9 +357,9 @@ npx vitest run
 ## Publishing
 
 ```bash
-npm version patch && npm run publish:github   # 0.1.3 → 0.1.4 (bug fix)
-npm version minor && npm run publish:github   # 0.1.4 → 0.2.0 (feature)
-npm version major && npm run publish:github   # 0.2.0 → 1.0.0 (breaking change)
+npm version patch && npm run publish:npm   # 0.1.0 → 0.1.1 (bug fix)
+npm version minor && npm run publish:npm   # 0.1.1 → 0.2.0 (feature)
+npm version major && npm run publish:npm   # 0.2.0 → 1.0.0 (breaking change)
 ```
 
 ---

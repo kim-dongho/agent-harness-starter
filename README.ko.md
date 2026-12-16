@@ -15,14 +15,13 @@ AI 코딩 에이전트를 자동으로 제어하는 하네스 시스템
 
 ## What is this?
 
-AI 코딩 에이전트(Claude Code, Gemini CLI, Cursor 등)가 코드를 작성할 때 **자동으로 검증하고, 에러에서 학습하고, 성과를 측정**하는 하네스 시스템입니다.
+AI 코딩 에이전트(Claude Code, Gemini CLI, Codex CLI)가 코드를 작성할 때 **자동으로 검증하고, 에러에서 학습하고, 성과를 측정**하는 하네스 시스템입니다.
 
 - **Hook 기반 자동 강제** — 에이전트가 파일을 수정하면 즉시 타입체크 + lint(설정 시) + 블록체인 보안검사(.sol/.rs/.move) 실행
 - **에러 즉시 학습** — 에러 발생 시 `learnings.json`에 규칙 자동 기록, 다음 세션에 주입
 - **Self-healing 추적** — 에이전트가 에러를 감지하고 수정했는지 자동 추적
-- **8개 에이전트 지원** — 같은 hook 스크립트가 모든 에이전트에서 동작
+- **3개 에이전트 지원** — 같은 hook 스크립트가 모든 에이전트에서 동작
 
-<!-- 하네스 플로우 다이어그램 — 아래 이미지를 교체하세요 -->
 ```mermaid
 graph LR
     A[파일 수정] --> B[차단<br/>scope/scaffold]
@@ -66,7 +65,7 @@ $ npx agent-harness-starter@latest init
 ### 메트릭 확인
 
 ```bash
-npx agent-harness-starter@latest metrics
+npx agent-harness-starter@latest metrics [--days 7] [--json]
 ```
 
 ---
@@ -77,12 +76,13 @@ npx agent-harness-starter@latest metrics
 
 ```
 1. 프로젝트 이름
-2. AI 에이전트 (Claude / Cursor / Windsurf / Cline / Copilot / Aider / Gemini / Codex)
-3. 이슈 트래커 (Jira / None)
-4. 레포 구조 (모노레포 Turborepo / 폴리레포)
-5. 스택 선택 (카테고리 → 스택, 모노레포면 복수 선택)
-6. 스택별 세부 옵션 (아키텍처, 린터, 테스트 등)
-7. Docker / Graphify / 의존성 설치 (Y/N)
+2. AI 에이전트 (Claude Code / Gemini CLI / Codex CLI)
+3. Graphify / Docker / 의존성 설치 (Y/N)
+4. Git 플랫폼 (GitHub / GitLab)
+5. 이슈 트래커 (GitHub Issues / Jira / None)
+6. 레포 구조 (모노레포 Turborepo / 폴리레포)
+7. 스택 선택 (카테고리 → 스택, 모노레포면 복수 선택)
+8. 스택별 세부 옵션 (아키텍처, 린터, 테스트 등)
 ```
 
 ---
@@ -108,8 +108,8 @@ Solidity (Hardhat) · Solidity (Foundry) · Solana (Anchor) · Move (Sui)
 | 언어 (복수)   | package.json, go.mod, Cargo.toml, pyproject.toml, pom.xml, Move.toml, foundry.toml |
 | 프레임워크    | deps에서 next/fiber/fastapi 등 매칭                                                |
 | 린터 (복수)   | eslint, biome, golangci-lint, ruff                                                 |
-| 패키지 매니저 | lock 파일 기반 (npm/pnpm/yarn/bun) + go/cargo/pip/poetry/maven/gradle/forge/sui    |
-| 아키텍처      | src/ 디렉토리 구조 (FSD/Clean/Modular)                                             |
+| 패키지 매니저 | lock 파일 기반 (npm/pnpm/yarn/bun) + go/cargo/uv/poetry/pip/maven/gradle/forge/sui |
+| 아키텍처      | src/ 디렉토리 구조 (FSD/Clean/Layered/Modular)                                     |
 | 모노레포      | pnpm-workspace.yaml, npm workspaces → 하위 패키지 전체 스캔                        |
 
 ---
@@ -148,16 +148,16 @@ npx agent-harness-starter@latest init  # 두 번째: Gemini
 
 두 가지 트랙으로 사용할 수 있습니다.
 
-### 이슈 기반 (Jira + Figma)
+### 이슈 기반 (GitHub Issues / Jira + Figma)
 
 ```
 /start <이슈번호> → 이슈 조회 → Figma 분석 → 구현 계획 → 구현
-/done              → 품질 게이트 → 커밋 → MR 생성
+/done              → 품질 게이트 → 커밋 → PR/MR 생성
 ```
 
 `/start`가 이슈 조회부터 구현 계획까지 한번에 수행합니다:
 
-1. **이슈 조회** (`/fetch-issue`) — Jira API로 제목/설명/타입
+1. **이슈 조회** (`/fetch-issue`) — GitHub CLI(`gh`) 또는 Jira API로 제목/설명/타입 조회
 2. **티켓 검증** — 필수 항목 (수락 기준, Figma 링크 등) 체크
 3. **Figma 분석** (`/figma`) — 기획 + 디자인 MCP로 읽기
 4. **브랜치 생성** (`/branch`) — 이슈 타입에 따라 `feature/`, `fix/` 등 prefix
@@ -180,7 +180,7 @@ npx agent-harness-starter@latest init  # 두 번째: Gemini
 | 4    | —       | 의도하지 않은 파일 변경 없는지 확인      |
 | 5    | —       | 불필요 파일(.env 등) 제외                |
 
-5단계 모두 통과 → `/commit` → `/create-mr` → GitLab MR 자동 생성
+5단계 모두 통과 → `/commit` → `/create-mr` → GitHub PR / GitLab MR 자동 생성
 
 ### 개별 스킬
 
@@ -188,14 +188,16 @@ npx agent-harness-starter@latest init  # 두 번째: Gemini
 
 | 스킬                      | 역할                                             |
 | ------------------------- | ------------------------------------------------ |
-| `/fetch-issue <이슈번호>` | Jira 이슈 조회                                   |
+| `/fetch-issue <이슈번호>` | GitHub / Jira 이슈 조회                          |
 | `/branch <이슈번호>`      | 이슈 기반 브랜치 생성                            |
 | `/figma <URL>`            | Figma 디자인 분석 (토큰 절약 전략 내장)          |
 | `/lint`                   | lint + type-check                                |
 | `/test`                   | 테스트 + self-heal 3회 루프                      |
 | `/commit`                 | staged 기반 커밋 (브랜치에서 이슈번호 자동 추출) |
-| `/create-mr`              | push + GitLab MR 생성                            |
-| `/code-review`            | 코드 리뷰                                        |
+| `/create-mr`              | push + GitHub PR / GitLab MR 생성                |
+| `/code-review`            | 3관점 병렬 코드 리뷰                             |
+| `/learn`                  | 학습 규칙 기록/관리                              |
+| `/security-audit`         | 블록체인 스마트 컨트랙트 보안 감사 (블록체인 스택) |
 | `/metrics`                | 하네스 메트릭 확인                               |
 
 ### 외부 서비스 연동
@@ -204,7 +206,8 @@ npx agent-harness-starter@latest init  # 두 번째: Gemini
 
 | 서비스          | 환경변수                                             | 용도                                       |
 | --------------- | ---------------------------------------------------- | ------------------------------------------ |
-| Jira Cloud      | `JIRA_BASE_URL`, `JIRA_USER_EMAIL`, `JIRA_API_TOKEN` | `/start` 이슈 조회 + 상태 변경             |
+| GitHub          | `gh auth login` (또는 `GITHUB_TOKEN`)                | `/start` 이슈 조회 · `/done` PR 생성       |
+| Jira Cloud      | `JIRA_BASE_URL`, `JIRA_USER_EMAIL`, `JIRA_API_TOKEN` | `/start` 이슈 조회 + 동적 상태 변경        |
 | GitLab          | `GITLAB_URL`, `GITLAB_TOKEN`                         | `/done` MR 생성                            |
 | GitLab 프로젝트 | `GITLAB_PROJECT_ID` (선택)                           | git remote에서 자동 감지, 실패 시 fallback |
 | Figma           | MCP 연동                                             | `/start`에서 기획/디자인 링크 자동 분석    |
@@ -224,7 +227,7 @@ npx agent-harness-starter@latest init  # 두 번째: Gemini
 | Hook                   | 시점         | 동작                                        |
 | ---------------------- | ------------ | ------------------------------------------- |
 | **scope-guard**        | 파일 수정 전 | 허용 범위 밖 파일 수정 차단                 |
-| **scaffold-guard**     | 파일 생성 전 | `/generate` 사용 안내                       |
+| **scaffold-guard**     | 파일 생성 전 | `/generate` 사용 안내 및 파일명 규칙 검증   |
 | **post-write**         | 파일 수정 후 | lint + 타입체크 + 블록체인 보안 + 즉시 학습 |
 | **session-init**       | 세션 시작    | 프로젝트 컨텍스트 + 메트릭 요약 주입        |
 | **stop-review**        | 세션 종료    | 빌드 + 테스트 + 스코프 검증                 |
@@ -237,10 +240,6 @@ npx agent-harness-starter@latest init  # 두 번째: Gemini
 | `.sol`         | tx.origin (SWC-115), selfdestruct (SWC-106), delegatecall (SWC-112), floating pragma (SWC-103), reentrancy |
 | `.rs` (Anchor) | unchecked arithmetic, unwrap() in production                                                               |
 | `.move`        | public entry without assert!                                                                               |
-
-### 상세 플로우
-
-
 
 ### Self-heal 자동 수정
 
@@ -284,7 +283,7 @@ post-write hook이 에러를 감지하면 에러 종류에 따라 동작이 다�
 **CLI로 상세 확인:**
 
 ```bash
-npx agent-harness-starter@latest metrics
+npx agent-harness-starter@latest metrics [--days 7] [--json]
 ```
 
 ```
@@ -316,8 +315,9 @@ first-pass 성공:     18/28 (64%)
 ```
 my-project/
 ├── harness.config.json          # 하네스 설정 (single source of truth)
-├── .env.example                 # 환경변수 템플릿 (Jira, GitLab 등)
+├── .env.example                 # 환경변수 템플릿 (GitHub/GitLab/Jira)
 ├── .claude/                     # Claude Code 선택 시
+│   ├── CLAUDE.md                #   프로젝트 지침
 │   ├── settings.json            #   hook 등록
 │   ├── hooks/                   #   hook 스크립트 7개
 │   ├── rules/                   #   룰 파일
@@ -325,7 +325,16 @@ my-project/
 ├── .gemini/                     # Gemini CLI 선택 시
 │   ├── settings.json
 │   ├── hooks/
-│   └── rules/
+│   ├── agents/
+│   ├── commands/
+│   ├── rules/
+│   └── skills/
+├── .codex/                      # Codex CLI 선택 시
+│   ├── hooks.json
+│   ├── hooks/
+│   ├── agents/
+│   ├── rules/
+│   └── skills/
 ├── .harness/                    # 런타임 상태 (gitignore)
 │   ├── metrics.jsonl            #   메트릭 이벤트 로그
 │   ├── learnings.json           #   자동 학습 규칙
@@ -337,7 +346,8 @@ my-project/
 │       ├── glossary.json        #   /analyze 산출물
 │       ├── spec.md
 │       └── design.md            #   /design 산출물
-└── GEMINI.md                    # Gemini 룰 파일 (루트, 에이전트 규약)
+├── GEMINI.md                    # Gemini 룰 파일 (루트)
+└── AGENTS.md                    # Codex 룰 파일 (루트)
 ```
 
 ---
@@ -351,8 +361,8 @@ node dist/cli.js              # 새 프로젝트
 node dist/cli.js init         # 기존 프로젝트
 node dist/cli.js metrics      # 메트릭 확인
 
-# 테스트 (132개)
-npx vitest run
+# 테스트
+npm test
 ```
 
 ---
@@ -360,9 +370,9 @@ npx vitest run
 ## 배포
 
 ```bash
-npm version patch && npm run publish:github   # 0.1.3 → 0.1.4 (버그 수정)
-npm version minor && npm run publish:github   # 0.1.4 → 0.2.0 (기능 추가)
-npm version major && npm run publish:github   # 0.2.0 → 1.0.0 (Breaking Change)
+npm version patch && npm run publish:npm   # 0.1.0 → 0.1.1 (버그 수정)
+npm version minor && npm run publish:npm   # 0.1.1 → 0.2.0 (기능 추가)
+npm version major && npm run publish:npm   # 0.2.0 → 1.0.0 (Breaking Change)
 ```
 
 ---
