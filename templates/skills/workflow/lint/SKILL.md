@@ -15,7 +15,7 @@ description: 린트 + 타입 체크. `/lint` 로 호출하면 lint와 type-check
 ### 2. Type-check
 
 ```bash
-npx tsc --noEmit
+{{TYPECHECK_COMMAND}}
 ```
 
 ### 3. 에러 수정

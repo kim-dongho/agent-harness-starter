@@ -44,7 +44,14 @@ git diff --stat
 
 변경사항을 프로젝트 커밋 컨벤션에 맞게 커밋한다.
 
-### MR 생성 (`/create-mr`)
+### PR / MR 생성 (`/create-mr`)
 
-push → MR 생성:
+push → PR / MR 생성:
 {{PR_CREATE_COMMAND}}
+
+### 이슈 및 플랜 상태 갱신
+
+1. 이슈 트래커 상태 완료 처리:
+{{ISSUE_DONE_COMMAND}}
+
+2. `docs/features/<기능명>/plan.json`이 존재하면 해당 기능/태스크의 `status`를 `"done"`으로 갱신한다.

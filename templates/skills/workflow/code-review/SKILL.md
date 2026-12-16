@@ -34,11 +34,11 @@ Critical/Important/Suggestion으로 분류하고, 파일:라인 번호를 포함
 #### 서브에이전트 2: 아키텍처 리뷰어
 ```
 아키텍트로서 `git diff HEAD`의 변경사항을 리뷰하라. 설계/호환성 관점만 집중:
-- OS 호환성 (macOS/Linux)
-- 외부 의존성 문제
-- glob 패턴 처리의 정확성
-- 설정 기본값 일관성
-- runner별 분기 처리
+- 아키텍처 레이어 및 모듈 경계 준수 (forbiddenImports 위반 여부)
+- 의존성 방향 및 결합도
+- API / 타입 계약 일관성
+- 설정·환경 기본값 일관성
+- 호환성 및 확장성 영향
 Critical/Important/Suggestion으로 분류하고, 파일:라인 번호를 포함하라.
 ```
 

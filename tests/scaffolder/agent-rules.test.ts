@@ -45,4 +45,31 @@ describe('agent-rules skills 경로 및 플레이스홀더 치환', () => {
     expect(await fs.readFile(path.join(tmpDir, 'AGENTS.md'), 'utf-8'))
       .toBe('Project: codex-demo');
   });
+
+  it('GitHub 플랫폼과 Jira 동적 transition 조회 커맨드를 치환한다', async () => {
+    await fs.ensureDir(path.join(tmpDir, '.claude/skills/done'));
+    await fs.ensureDir(path.join(tmpDir, '.claude/skills/lint'));
+    await fs.writeFile(path.join(tmpDir, '.claude/skills/done/SKILL.md'), '{{PR_CREATE_COMMAND}}\n{{ISSUE_DONE_COMMAND}}');
+    await fs.writeFile(path.join(tmpDir, '.claude/skills/lint/SKILL.md'), '{{LINT_COMMAND}}\n{{TYPECHECK_COMMAND}}');
+
+    await replaceSkillPlaceholders(tmpDir, {
+      projectName: 'gh-go',
+      agent: 'claude',
+      gitPlatform: 'github',
+      issueTracker: 'jira',
+      repoStructure: 'polyrepo',
+      stack: 'go-gin',
+      graphify: false,
+      docker: false,
+      autoInstall: false,
+    });
+
+    const doneSkill = await fs.readFile(path.join(tmpDir, '.claude/skills/done/SKILL.md'), 'utf-8');
+    const lintSkill = await fs.readFile(path.join(tmpDir, '.claude/skills/lint/SKILL.md'), 'utf-8');
+    expect(doneSkill).toContain('gh pr create');
+    expect(doneSkill).toContain('/transitions');
+    expect(doneSkill).not.toContain('"id":"31"');
+    expect(lintSkill).toContain('golangci-lint run');
+    expect(lintSkill).toContain('go vet ./...');
+  });
 });

@@ -147,6 +147,7 @@ export async function replaceSkillPlaceholders(projectDir: string, choices: User
     '{{BUILD_COMMAND}}': commands.build,
     '{{TEST_COMMAND}}': commands.test,
     '{{LINT_COMMAND}}': commands.lint,
+    '{{TYPECHECK_COMMAND}}': commands.typecheck,
     '{{ISSUE_FETCH_COMMAND}}': wf.issueFetch,
     '{{ISSUE_STATUS_COMMAND}}': wf.issueStatus,
     '{{ISSUE_DONE_COMMAND}}': wf.issueDone,
@@ -199,10 +200,11 @@ async function replaceInFile(filePath: string, replacements: Record<string, stri
 
 // ─── 커맨드 매핑 (기존 유지) ───
 
-function getStackCommands(choices: UserChoices): { build: string; test: string; lint: string } {
+function getStackCommands(choices: UserChoices): { build: string; test: string; lint: string; typecheck: string } {
   const pm = choices.packageManager ?? 'npm';
   const category = getStackCategory(choices.stack);
   const linter = choices.linter;
+  const isTs = choices.language !== 'javascript';
 
   switch (category) {
     case 'frontend':
@@ -210,71 +212,88 @@ function getStackCommands(choices: UserChoices): { build: string; test: string; 
       return {
         build: `${pm} run build`,
         test: `${pm} run test`,
-        lint: linter === 'biome' ? `${pm} run biome check .` : `${pm} run lint`,
+        lint: linter === 'biome' ? 'npx biome check .' : `${pm} run lint`,
+        typecheck: isTs ? 'npx tsc --noEmit' : '# JavaScript 프로젝트 — type-check 생략',
       };
     case 'go':
-      return { build: 'go build ./...', test: 'go test ./...', lint: 'golangci-lint run' };
+      return { build: 'go build ./...', test: 'go test ./...', lint: 'golangci-lint run', typecheck: 'go vet ./...' };
     case 'python':
-      return { build: '-', test: 'pytest', lint: 'ruff check .' };
+      return { build: '-', test: 'pytest', lint: 'ruff check .', typecheck: 'mypy .' };
     case 'java':
       return {
         build: choices.buildTool === 'maven' ? 'mvn package' : 'gradle build',
         test: choices.buildTool === 'maven' ? 'mvn test' : 'gradle test',
         lint: 'checkstyle',
+        typecheck: choices.buildTool === 'maven' ? 'mvn compile' : 'gradle compileJava',
       };
     case 'rust':
-      return { build: 'cargo build', test: 'cargo test', lint: 'cargo clippy' };
+      return { build: 'cargo build', test: 'cargo test', lint: 'cargo clippy', typecheck: 'cargo check' };
     case 'blockchain':
-      if (choices.stack === 'solidity-hardhat') return { build: 'npx hardhat compile', test: 'npx hardhat test', lint: 'npx solhint .' };
-      if (choices.stack === 'solidity-foundry') return { build: 'forge build', test: 'forge test', lint: 'forge fmt --check' };
-      if (choices.stack === 'solana-anchor') return { build: 'anchor build', test: 'anchor test', lint: 'cargo clippy' };
-      if (choices.stack === 'move-sui') return { build: 'sui move build', test: 'sui move test', lint: '-' };
-      return { build: '-', test: '-', lint: '-' };
+      if (choices.stack === 'solidity-hardhat') return { build: 'npx hardhat compile', test: 'npx hardhat test', lint: 'npx solhint .', typecheck: 'npx hardhat compile' };
+      if (choices.stack === 'solidity-foundry') return { build: 'forge build', test: 'forge test', lint: 'forge fmt --check', typecheck: 'forge build' };
+      if (choices.stack === 'solana-anchor') return { build: 'anchor build', test: 'anchor test', lint: 'cargo clippy', typecheck: 'cargo check' };
+      if (choices.stack === 'move-sui') return { build: 'sui move build', test: 'sui move test', lint: '-', typecheck: 'sui move build' };
+      return { build: '-', test: '-', lint: '-', typecheck: '-' };
     default:
-      return { build: `${pm} run build`, test: `${pm} run test`, lint: `${pm} run lint` };
+      return {
+        build: `${pm} run build`,
+        test: `${pm} run test`,
+        lint: `${pm} run lint`,
+        typecheck: isTs ? 'npx tsc --noEmit' : '# type-check 생략',
+      };
   }
 }
 
 function getWorkflowCommands(choices: UserChoices) {
   const tracker = choices.issueTracker ?? 'none';
+  const platform = choices.gitPlatform ?? 'github';
 
-  const envLoad = 'source .env 2>/dev/null; ';
+  const envLoad = 'set -a; [ -f .env ] && . ./.env; set +a; ';
   // Jira Cloud Scoped API Token(ATATT)은 api.atlassian.com/ex/jira/{cloudId} 경로에서만 Basic Auth가 동작함
-  // cloudId는 {org}.atlassian.net/_edge/tenant_info에서 조회
   const jiraCloudId = `CLOUD_ID=$(curl -s "$JIRA_BASE_URL/_edge/tenant_info" | jq -r .cloudId); `;
   const jiraAuth = '-u "$JIRA_USER_EMAIL:$JIRA_API_TOKEN"';
   const jiraApi = `https://api.atlassian.com/ex/jira/$CLOUD_ID/rest/api/3`;
 
   const issueFetchMap: Record<string, string> = {
+    github: '```bash\ngh issue view <이슈번호> --json title,body,labels,state\n```',
     jira: `\`\`\`bash\n${envLoad}${jiraCloudId}curl -s ${jiraAuth} "${jiraApi}/issue/<이슈번호>" | jq .fields.summary,.fields.description,.fields.issuetype.name\n\`\`\``,
     none: '이슈 트래커가 설정되지 않았다. 사용자에게 작업 내용을 직접 확인한다.',
   };
   const issueStatusMap: Record<string, string> = {
-    jira: `\`\`\`bash\n${envLoad}${jiraCloudId}curl -s -X POST ${jiraAuth} "${jiraApi}/issue/<이슈번호>/transitions" -H "Content-Type: application/json" -d '{"transition":{"id":"21"}}'\n\`\`\``,
+    github: '```bash\ngh issue edit <이슈번호> --add-label "in-progress"\n```',
+    jira: `\`\`\`bash\n${envLoad}${jiraCloudId}# 대상 상태명(In Progress / 진행 중)에 해당하는 transition ID를 동적으로 조회\nTRANSITION_ID=$(curl -s ${jiraAuth} "${jiraApi}/issue/<이슈번호>/transitions" | jq -r '.transitions[] | select(.name | test("progress|진행"; "i")) | .id' | head -1)\n[ -n "$TRANSITION_ID" ] && curl -s -X POST ${jiraAuth} "${jiraApi}/issue/<이슈번호>/transitions" -H "Content-Type: application/json" -d "{\\"transition\\":{\\"id\\":\\"$TRANSITION_ID\\"}}"\n\`\`\``,
     none: '생략.',
   };
   const issueDoneMap: Record<string, string> = {
-    jira: `\`\`\`bash\n${envLoad}${jiraCloudId}curl -s -X POST ${jiraAuth} "${jiraApi}/issue/<이슈번호>/transitions" -H "Content-Type: application/json" -d '{"transition":{"id":"31"}}'\n\`\`\``,
-    none: 'MR 본문에 "Closes #<이슈번호>" 포함.',
+    github: 'PR 본문에 `Closes #<이슈번호>` 포함 또는 `gh issue close <이슈번호>`.',
+    jira: `\`\`\`bash\n${envLoad}${jiraCloudId}# 완료 상태명(Done / 완료)에 해당하는 transition ID를 동적으로 조회\nTRANSITION_ID=$(curl -s ${jiraAuth} "${jiraApi}/issue/<이슈번호>/transitions" | jq -r '.transitions[] | select(.name | test("done|완료|close"; "i")) | .id' | head -1)\n[ -n "$TRANSITION_ID" ] && curl -s -X POST ${jiraAuth} "${jiraApi}/issue/<이슈번호>/transitions" -H "Content-Type: application/json" -d "{\\"transition\\":{\\"id\\":\\"$TRANSITION_ID\\"}}"\n\`\`\``,
+    none: 'PR/MR 본문에 "Closes #<이슈번호>" 포함.',
   };
 
   const baseBranch = 'main';
-
-  return {
-    issueFetch: issueFetchMap[tracker] ?? issueFetchMap.none,
-    issueStatus: issueStatusMap[tracker] ?? issueStatusMap.none,
-    issueDone: issueDoneMap[tracker] ?? issueDoneMap.none,
-    prCreate: `\`\`\`bash
+  const prCreate = platform === 'gitlab'
+    ? `\`\`\`bash
 ${envLoad}# GitLab 프로젝트 감지: git remote → fallback GITLAB_PROJECT_ID
 _R=$(git remote get-url origin 2>/dev/null); _R=\${_R%.git}
 case "$_R" in *://*) _NS=\${_R#*://}; GL_PROJECT=\${_NS#*/} ;; *:*) GL_PROJECT=\${_R##*:} ;; esac
 [ -z "$GL_PROJECT" ] && GL_PROJECT="$GITLAB_PROJECT_ID"
 GL_ENCODED=\${GL_PROJECT//\\//%2F}
+BRANCH=$(git branch --show-current)
+PAYLOAD=$(jq -nc --arg sb "$BRANCH" --arg tb "${baseBranch}" --arg t "<제목>" --arg d "<본문>" '{source_branch:$sb,target_branch:$tb,title:$t,description:$d}')
 curl -s --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \\
   "$GITLAB_URL/api/v4/projects/$GL_ENCODED/merge_requests" \\
   -X POST -H "Content-Type: application/json" \\
-  -d '{"source_branch":"'$(git branch --show-current)'","target_branch":"${baseBranch}","title":"<제목>","description":"<본문>"}'
-\`\`\``,
+  -d "$PAYLOAD"
+\`\`\``
+    : `\`\`\`bash
+gh pr create --base ${baseBranch} --title "<제목>" --body "<본문>"
+\`\`\``;
+
+  return {
+    issueFetch: issueFetchMap[tracker] ?? issueFetchMap.none,
+    issueStatus: issueStatusMap[tracker] ?? issueStatusMap.none,
+    issueDone: issueDoneMap[tracker] ?? issueDoneMap.none,
+    prCreate,
     baseBranch,
   };
 }

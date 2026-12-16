@@ -16,12 +16,14 @@ export const AGENTS = [
 
 /** 이슈 트래커 옵션 */
 export const ISSUE_TRACKERS = [
+  { value: 'github', label: 'GitHub Issues' },
   { value: 'jira', label: 'Jira' },
   { value: 'none', label: 'None' },
 ] as const;
 
 /** Git 플랫폼 옵션 */
 export const GIT_PLATFORMS = [
+  { value: 'github', label: 'GitHub' },
   { value: 'gitlab', label: 'GitLab' },
 ] as const;
 

@@ -14,6 +14,7 @@ import {
   JS_LINTERS,
   NAMING_CONVENTIONS,
   ISSUE_TRACKERS,
+  GIT_PLATFORMS,
   getStackCategory,
   type AgentValue,
   type RepoStructure,
@@ -154,7 +155,11 @@ export async function promptCommon(projectNameArg?: string): Promise<UserChoices
   });
   if (cancelled(autoInstall)) return null;
 
-  const gitPlatform = 'gitlab' as GitPlatformValue; // GitLab 고정
+  const gitPlatform = await p.select({
+    message: 'Git 플랫폼을 선택하세요',
+    options: GIT_PLATFORMS.map((g) => ({ value: g.value, label: g.label })),
+  });
+  if (cancelled(gitPlatform)) return null;
 
   const issueTracker = await p.select({
     message: '이슈 트래커를 선택하세요',
