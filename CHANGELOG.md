@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0](https://github.com/kim-dongho/agent-harness-starter/compare/agent-harness-starter-v0.2.0...agent-harness-starter-v0.3.0) (2026-12-17)
+
+
+### Features
+
+* **workflow:** GitHub PR/Issues 지원·Jira 동적 transition 조회·스킬 계약 보완 ([2470e5a](https://github.com/kim-dongho/agent-harness-starter/commit/2470e5ae255a3cb445cbd56588b92e23373429ef))
+
+
+### Bug Fixes
+
+* **hooks:** 에이전트 훅 패리티·stop-review/learnings-recorder·jq/정규식 안정화 ([ab06ec1](https://github.com/kim-dongho/agent-harness-starter/commit/ab06ec1af991b20ce5c6644549aee222f4a6858c))
+* **init,generators:** init 감지/설정 보존 및 Docker·테스트·스택 보일러플레이트 수정 ([9948f01](https://github.com/kim-dongho/agent-harness-starter/commit/9948f01925069ffce87a4816db3dbf1c566334bf))
+
+
+### Refactoring
+
+* **adapters,hooks:** 미사용 에이전트 5개(cursor·windsurf·cline·copilot·aider) 제거 ([5e6da46](https://github.com/kim-dongho/agent-harness-starter/commit/5e6da46749a2c0e8cae997ae7b345cbb31664d16))
+* **cli,generators:** 중복 헬퍼 정리 및 metrics --json·집계 개선 ([0ec3e87](https://github.com/kim-dongho/agent-harness-starter/commit/0ec3e8735b275d88a600201d0647ef9b636d5880))
+* **stacks,templates:** 미사용 스택 15개 및 관련 룰·프롬프트·생성기 제거 ([876e33c](https://github.com/kim-dongho/agent-harness-starter/commit/876e33c6e61ef8b69eba2b82fa8400eea769a6db))
+
+
+### Documentation
+
+* README.md·README.ko.md 내용 일치 및 최신 스펙 반영 ([32078f1](https://github.com/kim-dongho/agent-harness-starter/commit/32078f169ab6390d2060628bba4e1c1a396c4e88))
+
 ## [0.2.0](https://github.com/kim-dongho/agent-harness-starter/compare/v0.1.0...v0.2.0) (2026-12-16)
 
 ### Features
